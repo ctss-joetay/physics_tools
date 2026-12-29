@@ -6,9 +6,9 @@ import MotionAnalysis from "./MotionAnalysis";
 import StepBanner from "./StepBanner";
 import {
   DEFAULT_TARGET,
-  findBlob,
   hueToCss,
   sampleHue,
+  trackBlob,
   type Blob,
   type Target,
 } from "@/lib/colour";
@@ -181,18 +181,7 @@ export default function LiveTracker() {
     ctx.drawImage(v, 0, 0, dims.w, dims.h);
     const img = ctx.getImageData(0, 0, dims.w, dims.h);
 
-    const prev = lastBlobRef.current;
-    const win = prev
-      ? {
-          x: prev.cx - 1.5 * prev.diameter,
-          y: prev.cy - 1.5 * prev.diameter,
-          w: 3 * prev.diameter,
-          h: 3 * prev.diameter,
-        }
-      : null;
-    let found = findBlob(img, targetRef.current, win);
-    // A miss inside the window may just be a fast move; look everywhere once.
-    if (!found && win) found = findBlob(img, targetRef.current, null);
+    const found = trackBlob(img, targetRef.current, lastBlobRef.current);
 
     const now = performance.now();
     if (!found) {
@@ -215,8 +204,8 @@ export default function LiveTracker() {
     const t = tSeconds - t0Ref.current;
     // The data keeps the raw detection. The smoothing filter is causal and
     // adapts to speed, so on a sudden move (a dropped ball) it lags and then
-    // catches up, and that catch-up reads as a much larger acceleration
-    // than the real one. It is only used for the trail on screen.
+    // catches up, and that catch-up reads as extra acceleration. It is only
+    // used for the trail on screen.
     if (phaseRef.current === "recording") {
       rawRef.current.push({
         t,

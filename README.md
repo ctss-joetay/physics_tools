@@ -93,8 +93,7 @@ These constraints shaped the design and are worth knowing before adding tools:
   the object) to loose (nearby shades too); Smoothing steadies the
   trail drawn on screen (a One Euro filter). The graphs, fits and table use
   the unsmoothed position: the filter lags a sudden move and then catches
-  up, which would read as a false acceleration (a dropped ball came out at
-  about twice g).
+  up, which would read as extra acceleration.
 - **Scale comes from the ball's own diameter.** Enter it in metres. Leave the
   field blank to work in arbitrary units, where 1 a.u. is one ball diameter;
   the graphs, table and CSV are labelled `a.u.`, and the force and energy
@@ -147,10 +146,13 @@ These constraints shaped the design and are worth knowing before adding tools:
   two is a good sanity check for students. The acceleration graph is the
   central difference of the velocity, and net force is mass times that.
 - The live tracker scans each camera frame at 320 px wide, takes the centroid
-  of pixels matching the target hue (within a search window around the last
-  position once locked on), smooths it with a One Euro filter, and fixes one
+  of pixels matching the target hue, records it unsmoothed, and fixes one
   scale for the whole run from the median blob diameter so a single flickery
-  frame cannot bend the data. Time comes from the camera frame clock
+  frame cannot bend the data. Once locked on it searches a window around the
+  last position, and moves that window onto the object until all of it is
+  inside: a fast object cut off by the window edge would be recorded in the
+  wrong place, which shows up as a false spike in the acceleration. The One
+  Euro filter only steadies the trail drawn on screen. Time comes from the camera frame clock
   (`requestVideoFrameCallback`), with `requestAnimationFrame` as a fallback.
 
 ## Project structure
@@ -170,7 +172,7 @@ components/
 lib/
   fit.ts              least-squares fits, central-difference derivative
   motion.ts           samples → velocity, speed, acceleration; unit labels
-  colour.ts           colour-blob detection on ImageData
+  colour.ts           colour-blob detection and frame-to-frame tracking on ImageData
   filter.ts           One Euro filter
   live.ts             live-run scale and finalisation
   view.ts             axis zoom/scroll range maths
@@ -190,7 +192,8 @@ npm run e2e           # Playwright clickthroughs in Chromium with a fake camera
 The end-to-end tests drive Chromium with `--use-file-for-fake-video-capture`
 pointed at a generated Y4M clip of a yellow ball on a parabola, so the live
 tracker is exercised exactly as a student would use it: camera on, ring locks,
-Start, Stop, graphs, zoom, scroll, export. The video-tracker clickthrough uses
+Start, Stop, graphs, zoom, scroll, export. A second clip of a ball let go from
+rest checks that a drop reads close to `g`. The video-tracker clickthrough uses
 the same clip as VP9/WebM; it is skipped if the fixture is missing.
 
 Every tool page is a client component, because `navigator.mediaDevices` and the
