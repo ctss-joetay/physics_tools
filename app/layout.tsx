@@ -42,6 +42,12 @@ export default function RootLayout({
             >
               Live
             </Link>
+            <Link
+              href="/pendulum"
+              className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              Pendulum
+            </Link>
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>

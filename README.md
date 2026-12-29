@@ -14,7 +14,7 @@ Vercel.
 | Kinematics video tracker | Ready | Frame-by-frame tap tracking of a filmed motion → stacked s–t, v–t, speed and acceleration graphs, fitted `u` and `a`, CSV export |
 | Live motion tracker | Ready | Camera follows a yellow/orange ball by itself, graphs draw live; same analysis on Stop. Carts, pendulums, rolling balls |
 | Sound timing gates | Planned | Microphone as a pair of timing gates — free-fall `g`, speed of sound |
-| Pendulum timer | Planned | Period measurement averaged over many swings |
+| Pendulum timer | Ready | Tap once per swing → period from every tap, then `g` from a fitted T²–length graph, CSV export |
 | Waves & frequency | Planned | Live FFT from the microphone |
 
 ## Running locally
@@ -104,6 +104,18 @@ These constraints shaped the design and are worth knowing before adding tools:
 - **Camera access needs HTTPS** and a user tap, so test on a Vercel preview.
   iPadOS asks for permission once per site in a normal Safari tab.
 
+## Using the pendulum timer
+
+- **Enter the length, then tap the pad once per complete swing**, as the bob
+  passes the centre going the same way. The first tap starts the clock and the
+  run stops by itself after the chosen number of swings (20 by default).
+- **Repeat at other lengths.** Two lengths give a first value of `g`; aim for
+  five or more. Repeats at the same length are plotted as separate points.
+- **It needs no camera, microphone or motion permission**, and works on any
+  device with a touch screen, mouse or keyboard (space bar).
+- **Runs are kept in the tab's session storage**, so a reload does not lose
+  them. On a shared iPad, press Clear all or close the tab for the next student.
+
 ## Graphs, force and energy (both trackers)
 
 - Graphs are stacked full-width on one linked time axis: displacement,
@@ -148,6 +160,13 @@ These constraints shaped the design and are worth knowing before adding tools:
   frame cannot bend the data. Time comes from the camera frame clock
   (`requestVideoFrameCallback`), with `requestAnimationFrame` as a fallback.
 
+- The pendulum timer fits a straight line to tap time against swing number and
+  takes its gradient as the period, so every tap counts and one late tap
+  matters less than with a stopwatch. A gap of about two or more periods is
+  read as missed taps; a second tap within 0.3 s is ignored. `g` is 4π² divided
+  by the gradient of T² against length. The line is not forced through the
+  origin, so a constant error in the length shifts the intercept and not `g`.
+
 ## Project structure
 
 ```
@@ -156,9 +175,11 @@ app/
   page.tsx            tool index
   kinematics/page.tsx tracker route
   live/page.tsx       live tracker route
+  pendulum/page.tsx   pendulum timer route
 components/
   VideoTracker.tsx    the video tracker (client component)
   LiveTracker.tsx     camera, frame loop and live UI
+  PendulumTimer.tsx   tap pad, runs table and T²–length graph
   MotionAnalysis.tsx  shared graphs, fits, table and export
   StepBanner.tsx      the "what to do next" banner
   Chart.tsx           dependency-free SVG chart with hover readout, zoom and scroll
@@ -168,6 +189,7 @@ lib/
   colour.ts           colour-blob detection on ImageData
   filter.ts           One Euro filter
   live.ts             live-run scale and finalisation
+  pendulum.ts         taps → period, runs → g
   view.ts             axis zoom/scroll range maths
   fps.ts              frame-rate detection via requestVideoFrameCallback
   csv.ts              CSV/TSV building, clipboard copy, download

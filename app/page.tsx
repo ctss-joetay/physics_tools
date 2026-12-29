@@ -30,11 +30,11 @@ const TOOLS: Tool[] = [
     status: "planned",
   },
   {
-    href: "/kinematics",
+    href: "/pendulum",
     name: "Pendulum timer",
     blurb:
-      "Accelerometer or microphone period measurement, averaged over many swings.",
-    status: "planned",
+      "Tap once per swing to time a pendulum, repeat at different lengths, and get g from the graph of T² against length.",
+    status: "ready",
   },
   {
     href: "/kinematics",

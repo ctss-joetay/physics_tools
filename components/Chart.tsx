@@ -8,6 +8,8 @@ export type Series = {
   /** CSS colour — pass a var(--series-n) so it follows the theme. */
   color: string;
   points: { x: number; y: number }[];
+  /** "points" for a scatter, "line" for a fitted line; default is both. */
+  draw?: "points" | "line";
 };
 
 /**
@@ -419,6 +421,8 @@ function Chart({
     const dataX = hoverSel.x;
 
     const readouts = populated
+      // A fitted line is not data, so there is nothing on it to read off.
+      .filter((s) => s.draw !== "line")
       .map((s) => {
         let best = s.points[0];
         for (const p of s.points) {
@@ -507,7 +511,7 @@ function Chart({
             >
               <span
                 aria-hidden
-                className="inline-block h-0.5 w-4 rounded-full"
+                className={`inline-block rounded-full ${s.draw === "points" ? "h-2 w-2" : "h-0.5 w-4"}`}
                 style={{ background: s.color }}
               />
               {s.name}
@@ -667,15 +671,17 @@ function Chart({
               const last = visible[visible.length - 1];
               return (
                 <g key={s.name}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={s.color}
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {visible.length <= MAX_MARKERS && visible.map((p, i) => (
+                  {s.draw !== "points" && (
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={s.color}
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+                  {s.draw !== "line" && visible.length <= MAX_MARKERS && visible.map((p, i) => (
                     <circle
                       key={i}
                       cx={sx(p.x)}
@@ -688,7 +694,7 @@ function Chart({
                     />
                   ))}
                   {/* direct label at the line end — identity without colour alone */}
-                  {last && (
+                  {last && !s.draw && (
                     <text
                       x={Math.min(sx(last.x) + 8, PAD.left + plotW - 4)}
                       y={sy(last.y)}
