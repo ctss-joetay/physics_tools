@@ -13,9 +13,12 @@ Vercel.
 |---|---|---|
 | Kinematics video tracker | Ready | Frame-by-frame tap tracking of a filmed motion → stacked s–t, v–t, speed and acceleration graphs, fitted `u` and `a`, CSV export |
 | Live motion tracker | Ready | Camera follows a yellow/orange ball by itself, graphs draw live; same analysis on Stop. Carts, pendulums, rolling balls |
-| Sound timing gates | Planned | Microphone as a pair of timing gates — free-fall `g`, speed of sound |
+| Sound timing gates | Planned, hidden | Microphone as a pair of timing gates — free-fall `g`, speed of sound |
 | Pendulum timer | Planned | Period measurement averaged over many swings |
-| Waves & frequency | Planned | Live FFT from the microphone |
+| Waves & frequency | Planned, hidden | Live FFT from the microphone |
+
+Hidden tools have no card on the home page. To bring one back, delete its
+`hidden: true` line in `app/page.tsx`.
 
 ## Running locally
 

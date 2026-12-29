@@ -5,6 +5,8 @@ type Tool = {
   name: string;
   blurb: string;
   status: "ready" | "planned";
+  /** Keeps the entry but leaves its card off the home page. Delete to show it. */
+  hidden?: boolean;
 };
 
 const TOOLS: Tool[] = [
@@ -28,6 +30,7 @@ const TOOLS: Tool[] = [
     blurb:
       "Use the microphone as a pair of timing gates — free-fall g, speed of sound, collision timings.",
     status: "planned",
+    hidden: true,
   },
   {
     href: "/kinematics",
@@ -42,6 +45,7 @@ const TOOLS: Tool[] = [
     blurb:
       "Live FFT from the microphone — resonance tubes, tuning forks, beats.",
     status: "planned",
+    hidden: true,
   },
 ];
 
@@ -58,7 +62,7 @@ export default function Home() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2">
-        {TOOLS.map((tool) => {
+        {TOOLS.filter((tool) => !tool.hidden).map((tool) => {
           const ready = tool.status === "ready";
           const card = (
             <div
