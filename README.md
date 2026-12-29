@@ -178,7 +178,7 @@ e2e/                  Playwright clickthroughs and synthetic video fixtures
 
 ```bash
 npm test              # Vitest unit tests for the pure lib/ modules
-npm run e2e:fixtures  # build the synthetic ball videos (needs python3 + Pillow on macOS)
+npm run e2e:fixtures  # build the synthetic ball videos (needs python3 + Pillow; on Linux, ffmpeg too)
 npm run e2e           # Playwright clickthroughs in Chromium with a fake camera
 ```
 
@@ -187,6 +187,9 @@ pointed at a generated Y4M clip of a yellow ball on a parabola, so the live
 tracker is exercised exactly as a student would use it: camera on, ring locks,
 Start, Stop, graphs, zoom, scroll, export. The video-tracker clickthrough uses
 the same clip as VP9/WebM; it is skipped if the fixture is missing.
+
+GitHub Actions runs the build, the unit tests and the browser tests on every
+pull request and every push to `main` (`.github/workflows/tests.yml`).
 
 Every tool page is a client component, because `navigator.mediaDevices` and the
 sensor APIs do not exist during server rendering.

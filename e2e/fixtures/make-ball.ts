@@ -3,9 +3,10 @@
  *
  *   e2e/fixtures/out/ball.y4m   a yellow ball on a parabola, 640x360, 30 fps, 6 s
  *   e2e/fixtures/out/blank.y4m  grey frames only, for the "object never seen" test
- *   e2e/fixtures/out/ball.webm  the same ball clip as VP9/WebM (the only encoder
- *                               Playwright's bundled ffmpeg has), for the
- *                               video-tracker clickthrough; skipped if ffmpeg is absent
+ *   e2e/fixtures/out/ball.webm  the same ball clip as VP9/WebM, for the video-tracker
+ *                               clickthrough; made with Playwright's bundled ffmpeg
+ *                               on macOS and the installed ffmpeg elsewhere;
+ *                               skipped if ffmpeg is absent
  *
  * Geometry (pixels, screen y down):
  *   x = 80 + 80·t,   y = 300 − 240·t + 60·t²   for t in [0.5, 4.5), static before,
@@ -78,9 +79,19 @@ function writeY4m(file: string, withBall: boolean) {
   writeFileSync(file, Buffer.concat(frames));
 }
 
+/** On Linux, Playwright's own ffmpeg has no VP9 encoder, so use the installed one. */
+function systemFfmpeg(): string | null {
+  try {
+    execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
+    return "ffmpeg";
+  } catch {
+    return null;
+  }
+}
+
 function findFfmpeg(): string | null {
   const cache = path.join(homedir(), "Library/Caches/ms-playwright");
-  if (!existsSync(cache)) return null;
+  if (!existsSync(cache)) return systemFfmpeg();
   const dirs = readdirSync(cache).filter((d) => d.startsWith("ffmpeg-")).sort();
   for (const d of dirs.reverse()) {
     const bins = readdirSync(path.join(cache, d)).filter((f) => f.startsWith("ffmpeg"));
