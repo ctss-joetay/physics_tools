@@ -6,13 +6,14 @@ import MotionAnalysis from "./MotionAnalysis";
 import StepBanner from "./StepBanner";
 import {
   DEFAULT_TARGET,
-  findBlob,
   hueToCss,
   sampleHue,
+  trackBlob,
   type Blob,
   type Target,
 } from "@/lib/colour";
 import { OneEuro } from "@/lib/filter";
+import { LOCAL_FIT_POINTS } from "@/lib/fit";
 import {
   finaliseRun,
   LIVE_SCALE_FRAMES,
@@ -23,7 +24,7 @@ import {
   SMOOTHING,
   type RawSample,
 } from "@/lib/live";
-import { derive, type Sample } from "@/lib/motion";
+import { derive, energies, G, type Sample } from "@/lib/motion";
 import type { Range } from "@/lib/view";
 
 type Phase = "off" | "preview" | "recording" | "done";
@@ -66,6 +67,28 @@ function cameraError(err: unknown): string {
   return "The camera could not be started. Close other apps using it and press Retry.";
 }
 
+function CogIcon() {
+  return (
+    <svg
+      aria-hidden
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="2.5" />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+        <path key={deg} d="M12 5.5V2.5" transform={`rotate(${deg} 12 12)`} />
+      ))}
+    </svg>
+  );
+}
+
 export default function LiveTracker() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -85,7 +108,6 @@ export default function LiveTracker() {
   );
   const [diameter, setDiameter] = useState(DEFAULT_DIAMETER);
   const [mass, setMass] = useState("");
-  const [gravity, setGravity] = useState("9.81");
 
   const [blob, setBlob] = useState<Blob | null>(null);
   const [lost, setLost] = useState(false);
@@ -94,10 +116,14 @@ export default function LiveTracker() {
   const [liveScale, setLiveScale] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [sampleMsg, setSampleMsg] = useState<string | null>(null);
+  /** "Select colour to track" was pressed: the next tap on the view picks it. */
+  const [picking, setPicking] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof finaliseRun>>(null);
   const [tooFew, setTooFew] = useState(false);
   /** Setup rail over the camera view; can be folded away if it hides the ball. */
   const [railOpen, setRailOpen] = useState(true);
+  /** Sensitivity and smoothing, behind the cog; closed again for each new run. */
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // The live graphs share one time view and one hovered/pinned instant.
   const [liveView, setLiveView] = useState<Range | null>(null);
   const [liveHover, setLiveHover] = useState<Hover | null>(null);
@@ -181,18 +207,7 @@ export default function LiveTracker() {
     ctx.drawImage(v, 0, 0, dims.w, dims.h);
     const img = ctx.getImageData(0, 0, dims.w, dims.h);
 
-    const prev = lastBlobRef.current;
-    const win = prev
-      ? {
-          x: prev.cx - 1.5 * prev.diameter,
-          y: prev.cy - 1.5 * prev.diameter,
-          w: 3 * prev.diameter,
-          h: 3 * prev.diameter,
-        }
-      : null;
-    let found = findBlob(img, targetRef.current, win);
-    // A miss inside the window may just be a fast move; look everywhere once.
-    if (!found && win) found = findBlob(img, targetRef.current, null);
+    const found = trackBlob(img, targetRef.current, lastBlobRef.current);
 
     const now = performance.now();
     if (!found) {
@@ -212,21 +227,31 @@ export default function LiveTracker() {
 
     lostFramesRef.current = 0;
     lastBlobRef.current = found;
-    const sx = fx.current.filter(found.cx, tSeconds);
-    const sy = fy.current.filter(found.cy, tSeconds);
+    const t = tSeconds - t0Ref.current;
+    // The data keeps the raw detection. The smoothing filter is causal and
+    // adapts to speed, so on a sudden move (a dropped ball) it lags and then
+    // catches up, and that catch-up reads as extra acceleration. It is only
+    // used for the trail on screen.
+    if (phaseRef.current === "recording") {
+      rawRef.current.push({
+        t,
+        px: found.cx / dims.w,
+        py: found.cy / dims.h,
+        diameter: found.diameter,
+      });
+    }
     const sample: RawSample = {
-      t: tSeconds - t0Ref.current,
-      px: sx / dims.w,
-      py: sy / dims.h,
+      t,
+      px: fx.current.filter(found.cx, tSeconds) / dims.w,
+      py: fy.current.filter(found.cy, tSeconds) / dims.h,
       diameter: found.diameter,
     };
-    if (phaseRef.current === "recording") rawRef.current.push(sample);
     const recent = recentRef.current;
     recent.push(sample);
     while (recent.length && sample.t - recent[0].t > TRAIL_SECONDS) recent.shift();
 
     // The ring sits on the raw detection every frame so it visibly stays on
-    // the ball; the trail and the data use the smoothed position.
+    // the ball; the trail uses the smoothed position.
     setBlob(found);
     setTrail([...recent]);
     if (now - lastOverlayRef.current > OVERLAY_MS) {
@@ -285,6 +310,7 @@ export default function LiveTracker() {
     setLiveData([]);
     setLiveView(null);
     setLiveHover(null);
+    setSettingsOpen(false);
     rawRef.current = [];
     recentRef.current = [];
     lastBlobRef.current = null;
@@ -440,8 +466,20 @@ export default function LiveTracker() {
 
   // ------------------------------------------------------------ tap to sample
 
+  const startPicking = () => {
+    setSampleMsg(null);
+    setPicking(true);
+    // On a phone the button sits below the camera view, which may be off screen.
+    surfaceRef.current?.scrollIntoView({ block: "nearest" });
+  };
+
+  // Losing the camera ends a pick that was under way.
+  useEffect(() => {
+    if (phase !== "preview") setPicking(false);
+  }, [phase]);
+
   const onSurfaceTap = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (phase !== "preview") return;
+    if (phase !== "preview" || !picking) return;
     const c = canvasRef.current;
     const dims = scan;
     const el = surfaceRef.current;
@@ -454,10 +492,11 @@ export default function LiveTracker() {
     const img = ctx.getImageData(0, 0, dims.w, dims.h);
     const hue = sampleHue(img, x, y, 4);
     if (hue === null) {
-      setSampleMsg("That spot isn't a bright colour — tap the ball itself.");
+      setSampleMsg("That spot isn't a bright enough colour. Tap the object again.");
     } else {
       setTarget((t) => ({ ...t, hue }));
-      setSampleMsg(`Now tracking hue ${Math.round(hue)}°.`);
+      setPicking(false);
+      setSampleMsg("Colour selected.");
       lastBlobRef.current = null;
     }
     setTimeout(() => setSampleMsg(null), 2500);
@@ -465,30 +504,27 @@ export default function LiveTracker() {
 
   // ------------------------------------------------------------ derived
 
-  const live = useMemo(() => derive(liveData), [liveData]);
+  const live = useMemo(() => derive(liveData, "local-fit"), [liveData]);
   const massKg = parseFloat(mass);
-  const g = parseFloat(gravity);
   const diameterBlank = !(parseFloat(diameter) > 0);
-  // Joules and newtons need metres, a mass and g, as in the final analysis.
+  // Joules and newtons need metres and a mass, as in the final analysis.
   const liveDynamics =
-    !diameterBlank && Number.isFinite(massKg) && massKg > 0 && Number.isFinite(g) && g > 0;
+    !diameterBlank && Number.isFinite(massKg) && massKg > 0;
   const liveSeries = useMemo(() => {
-    // The newest derivative is a one-sided difference and swings with every
-    // frame, so the live curves hold back a tick per derivative: velocity and
-    // speed trail displacement by one sample, acceleration and force by two.
+    // The newest points have no neighbours on one side yet, so their fitted
+    // velocity and acceleration still swing with every frame. The live curves
+    // hold those points back until the fit around them is complete.
+    const hold = Math.floor(LOCAL_FIT_POINTS / 2);
     const lag = (arr: { t: number; s: number }[], k: number) => arr.slice(0, Math.max(0, arr.length - k));
     const pts = (arr: { t: number; s: number }[]) => arr.map((p) => ({ x: p.t, y: p.s }));
-    const vx = lag(live.vxPts, 1);
-    const vy = lag(live.vyPts, 1);
-    const speed = lag(live.speedPts, 1);
-    const ax = lag(live.axPts, 2);
-    const ay = lag(live.ayPts, 2);
+    const vx = lag(live.vxPts, hold);
+    const vy = lag(live.vyPts, hold);
+    const speed = lag(live.speedPts, hold);
+    const ax = lag(live.axPts, hold);
+    const ay = lag(live.ayPts, hold);
+    // Measured from the lowest point so far, so nothing is ever negative.
     const energy = liveDynamics
-      ? speed.map((p, i) => {
-          const ke = 0.5 * massKg * p.s * p.s;
-          const gpe = massKg * g * live.yPts[i].s;
-          return { t: p.t, ke, gpe, total: ke + gpe };
-        })
+      ? energies(liveData, live.speedPts, massKg).slice(0, speed.length)
       : [];
     return {
       s: [
@@ -513,10 +549,10 @@ export default function LiveTracker() {
       e: [
         { name: "Kinetic store", color: "var(--series-1)", points: energy.map((e) => ({ x: e.t, y: e.ke })) },
         { name: "Gravitational potential store", color: "var(--series-2)", points: energy.map((e) => ({ x: e.t, y: e.gpe })) },
-        { name: "Total", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
+        { name: "Sum of kinetic and gravitational stores", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
       ],
     };
-  }, [live, liveDynamics, massKg, g]);
+  }, [live, liveData, liveDynamics, massKg]);
   const liveDomain = useMemo<Range | undefined>(
     () =>
       liveData.length ? [liveData[0].t, liveData[liveData.length - 1].t] : undefined,
@@ -539,6 +575,13 @@ export default function LiveTracker() {
           tone: "info" as const,
         };
       case "preview":
+        if (picking) {
+          return {
+            step: "Step 2 of 3 — Select a colour",
+            instruction: "Tap the object in the camera view to track its colour.",
+            tone: "info" as const,
+          };
+        }
         return blob
           ? {
               step: "Step 2 of 3 — Ready",
@@ -548,7 +591,7 @@ export default function LiveTracker() {
           : {
               step: "Step 2 of 3 — Find the object",
               instruction:
-                "Point the camera at a bright yellow or orange ball. If the ring doesn't lock on, tap the ball to sample its colour.",
+                "Point the camera at your object. If the ring doesn't lock on, press Select colour to track, then tap the object.",
               tone: "info" as const,
             };
       case "recording":
@@ -613,25 +656,7 @@ export default function LiveTracker() {
       <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
         {diameterBlank
           ? "Force and energy need a real diameter as well as a mass"
-          : "Enter a mass to unlock the force and energy graphs"}
-      </span>
-    </label>
-  );
-
-  const gravityField = (
-    <label className="block text-[15px]">
-      <span className="text-[var(--text-secondary)]">g / m s⁻²</span>
-      <input
-        type="number"
-        inputMode="decimal"
-        step="0.01"
-        min="0"
-        value={gravity}
-        onChange={(e) => setGravity(e.target.value)}
-        className="tabular mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
-      />
-      <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-        Used for GPE — set 10 if that is your syllabus convention
+          : `Enter a mass to unlock the force and energy graphs (g = ${G} m s⁻²)`}
       </span>
     </label>
   );
@@ -678,7 +703,9 @@ export default function LiveTracker() {
             ref={surfaceRef}
             data-tap-surface
             onPointerUp={onSurfaceTap}
-            className="relative w-full select-none overflow-hidden rounded-lg bg-black"
+            className={`relative w-full select-none overflow-hidden rounded-lg bg-black ${
+              picking ? "cursor-crosshair" : ""
+            }`}
             style={{
               aspectRatio: scan ? scan.w / scan.h : 16 / 9,
               touchAction: "manipulation",
@@ -740,7 +767,7 @@ export default function LiveTracker() {
               </svg>
             )}
 
-            {phase !== "done" && lost && (
+            {phase !== "done" && lost && !picking && (
               <div
                 data-testid="lost-badge"
                 className={`absolute top-2 rounded-md bg-black/70 px-2 py-1 text-[14px] text-white ${
@@ -749,7 +776,7 @@ export default function LiveTracker() {
               >
                 {phase === "recording"
                   ? "Lost — looking…"
-                  : "Looking for a yellow/orange object…"}
+                  : "Looking for the target colour…"}
               </div>
             )}
 
@@ -765,7 +792,7 @@ export default function LiveTracker() {
             {sampleMsg && (
               <div
                 className={`absolute bottom-2 right-2 rounded-md bg-black/70 px-3 py-1.5 text-center text-[14px] text-white ${
-                  phase === "preview" && railOpen ? "left-2 sm:left-[23rem]" : "left-2"
+                  phase === "preview" && railOpen && !picking ? "left-2 sm:left-[23rem]" : "left-2"
                 }`}
               >
                 {sampleMsg}
@@ -773,26 +800,62 @@ export default function LiveTracker() {
             )}
           </div>
 
+          {/* The rail makes way while a colour is being picked, so nothing
+              covers the object. Also a sibling of the tap surface. */}
+          {phase === "preview" && picking && (
+            <div
+              data-testid="pick-prompt"
+              className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-3 rounded-lg bg-black/80 py-2 pl-3 pr-2 text-[15px] text-white"
+            >
+              <span>Tap the object to select its colour</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPicking(false);
+                  setSampleMsg(null);
+                }}
+                className="rounded-md border border-white/50 px-2.5 py-1 text-[14px]"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+
           {/* Setup rail: over the left of the camera view on tablets and up,
               stacked under it on phones. A sibling of the tap surface, so
               touching a control never samples a colour. */}
-          {phase === "preview" && (
+          {phase === "preview" && !picking && (
             <aside
               data-testid="setup-rail"
-              className={`mt-3 flex flex-col rounded-lg border border-[var(--border)] bg-[var(--surface-1)] sm:absolute sm:left-2 sm:top-2 sm:mt-0 sm:w-[22rem] sm:bg-[var(--surface-1)]/90 sm:shadow-lg sm:backdrop-blur ${
-                railOpen ? "sm:bottom-2" : ""
-              }`}
+              className="mt-3 flex flex-col rounded-lg border border-[var(--border)] bg-[var(--surface-1)] sm:absolute sm:left-2 sm:top-2 sm:mt-0 sm:max-h-[calc(100%-1rem)] sm:w-[22rem] sm:bg-[var(--surface-1)]/90 sm:shadow-lg sm:backdrop-blur"
             >
               <div className="flex items-center justify-between gap-2 px-3 pt-3">
                 <h3 className="text-[16px] font-medium">Set up before you start</h3>
-                <button
-                  type="button"
-                  onClick={() => setRailOpen((o) => !o)}
-                  aria-expanded={railOpen}
-                  className="hidden rounded-md border border-[var(--border)] px-2 py-1 text-[13px] text-[var(--text-secondary)] sm:block"
-                >
-                  {railOpen ? "Hide" : "Settings"}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen((o) => !o)}
+                    aria-expanded={settingsOpen}
+                    aria-controls="tracker-settings"
+                    aria-label="Settings"
+                    title="Colour sensitivity and smoothing"
+                    className={`flex h-10 w-10 items-center justify-center rounded-md border ${
+                      settingsOpen
+                        ? "border-[var(--series-1)] text-[var(--series-1)]"
+                        : "border-[var(--border)] text-[var(--text-secondary)]"
+                    } ${railOpen ? "" : "sm:hidden"}`}
+                  >
+                    <CogIcon />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRailOpen((o) => !o)}
+                    aria-expanded={railOpen}
+                    className="hidden h-10 rounded-md border border-[var(--border)] px-3 text-[13px] text-[var(--text-secondary)] sm:block"
+                  >
+                    {railOpen ? "Hide" : "Show"}
+                  </button>
+                </div>
               </div>
 
               <div
@@ -800,80 +863,85 @@ export default function LiveTracker() {
                   railOpen ? "" : "sm:hidden"
                 }`}
               >
+                {settingsOpen && (
+                  <div
+                    id="tracker-settings"
+                    data-testid="tracker-settings"
+                    className="space-y-3 rounded-lg border border-[var(--border)] p-3"
+                  >
+                  <label className="block text-[15px]">
+                    <span className="text-[var(--text-secondary)]">
+                      Colour detection sensitivity
+                    </span>
+                    <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+                      <span>Strict</span>
+                      <input
+                        type="range"
+                        min={SENSITIVITY.min}
+                        max={SENSITIVITY.max}
+                        step={1}
+                        value={target.tolerance}
+                        onChange={(e) =>
+                          setTarget((t) => ({ ...t, tolerance: parseInt(e.target.value, 10) }))
+                        }
+                        className="min-w-0 flex-1 accent-[var(--series-1)]"
+                      />
+                      <span>Loose</span>
+                    </span>
+                    <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
+                      Strict only accepts colours very close to your object; loose
+                      accepts nearby shades too
+                    </span>
+                  </label>
+
+                  <label className="block text-[15px]">
+                    <span className="text-[var(--text-secondary)]">Smoothing</span>
+                    <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+                      <span>Less</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={smoothing}
+                        onChange={(e) => setSmoothing(parseInt(e.target.value, 10))}
+                        className="min-w-0 flex-1 accent-[var(--series-1)]"
+                      />
+                      <span>More</span>
+                    </span>
+                    <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
+                      Steadies the trail on screen. Graphs and data always use the
+                      unsmoothed position
+                    </span>
+                  </label>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 items-start gap-3">
                   <div className="text-[15px]">
-                    <span className="text-[var(--text-secondary)]">Target colour</span>
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[var(--text-secondary)]">Target colour</span>
+                      {/* Shows the colour only; the button below changes it. */}
                       <span
                         data-testid="sample-swatch"
+                        role="img"
                         aria-label={`target hue ${Math.round(target.hue)} degrees`}
-                        className="inline-block h-[42px] w-[42px] shrink-0 rounded-full border border-[var(--border)]"
+                        className="inline-block h-5 w-5 shrink-0 rounded-full border border-[var(--border)]"
                         style={{ background: hueToCss(target.hue) }}
                       />
-                      <button
-                        type="button"
-                        onClick={() => setTarget((t) => ({ ...t, hue: DEFAULT_TARGET.hue }))}
-                        disabled={target.hue === DEFAULT_TARGET.hue}
-                        aria-label="Reset to yellow/orange"
-                        title="Reset to yellow/orange"
-                        className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-[14px] disabled:opacity-40"
-                      >
-                        Reset
-                      </button>
                     </div>
-                    <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-                      Tap the object in the camera view to change colour
-                    </span>
+                    <button
+                      type="button"
+                      onClick={startPicking}
+                      data-testid="pick-colour"
+                      className="mt-1 w-full rounded-lg border-2 border-[var(--series-1)] px-2 py-2 text-[15px] font-medium leading-tight text-[var(--series-1)]"
+                    >
+                      Select colour to track
+                    </button>
                   </div>
 
                   {diameterField}
                 </div>
-
-                <label className="block text-[15px]">
-                  <span className="text-[var(--text-secondary)]">
-                    Colour detection sensitivity
-                  </span>
-                  <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
-                    <span>Strict</span>
-                    <input
-                      type="range"
-                      min={SENSITIVITY.min}
-                      max={SENSITIVITY.max}
-                      step={1}
-                      value={target.tolerance}
-                      onChange={(e) =>
-                        setTarget((t) => ({ ...t, tolerance: parseInt(e.target.value, 10) }))
-                      }
-                      className="min-w-0 flex-1 accent-[var(--series-1)]"
-                    />
-                    <span>Loose</span>
-                  </span>
-                  <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-                    Strict only accepts colours very close to your object; loose
-                    accepts nearby shades too
-                  </span>
-                </label>
-
-                <label className="block text-[15px]">
-                  <span className="text-[var(--text-secondary)]">Smoothing</span>
-                  <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
-                    <span>Less</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={smoothing}
-                      onChange={(e) => setSmoothing(parseInt(e.target.value, 10))}
-                      className="min-w-0 flex-1 accent-[var(--series-1)]"
-                    />
-                    <span>More</span>
-                  </span>
-                  <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-                    More smoothing reduces jittering but struggles with fast-moving
-                    objects
-                  </span>
-                </label>
 
                 {/* Optional, and still editable after Stop, so folded away. */}
                 <details className="text-[15px]">
@@ -882,14 +950,13 @@ export default function LiveTracker() {
                   </summary>
                   <div className="mt-3 space-y-4">
                     {massField}
-                    {gravityField}
                   </div>
                 </details>
               </div>
 
               <div className="space-y-2 border-t border-[var(--border)] p-3 sm:mt-2">
                 <p className="flex flex-wrap justify-between gap-x-3 text-[14px] text-[var(--text-muted)]">
-                  <span>{blob ? "Object found." : "Waiting for a bright yellow/orange object…"}</span>
+                  <span>{blob ? "Object found." : "Waiting for the target colour…"}</span>
                   {liveScale && (
                     <span data-testid="scale-readout" className="tabular">
                       {liveScale}
@@ -954,7 +1021,6 @@ export default function LiveTracker() {
           <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 sm:grid-cols-3">
             {diameterField}
             {massField}
-            {gravityField}
           </div>
         )}
         {phase === "recording" && (
@@ -1041,7 +1107,7 @@ export default function LiveTracker() {
             <MotionAnalysis
               data={result.data}
               massKg={Number.isFinite(massKg) && massKg > 0 ? massKg : undefined}
-              g={Number.isFinite(g) && g > 0 ? g : undefined}
+              method="local-fit"
               unit={result.unit}
               csvFilename="live-tracker-data.csv"
               auNote="No real length was given, so distances are in arbitrary units (1 a.u. = one object diameter)."

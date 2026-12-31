@@ -6,7 +6,13 @@
  * passes unit "a.u." and everything downstream labels itself accordingly.
  */
 
-import { derivative, type Pt } from "./fit";
+import { derivative, localFit, type Pt } from "./fit";
+
+/**
+ * Gravitational field strength used everywhere in the app, m s⁻² (N/kg). Only
+ * potential energy needs it: accelerations are always measured, never assumed.
+ */
+export const G = 10;
 
 export type Sample = { t: number; x: number; y: number };
 export type Unit = "m" | "a.u.";
@@ -22,11 +28,33 @@ export type Derived = {
   ayPts: Pt[];
 };
 
-export function derive(data: Sample[]): Derived {
+/**
+ * How velocity and acceleration are taken from the positions.
+ * "difference": central differences, twice. For a few carefully tapped points.
+ * "local-fit": a parabola through the nine nearest points. For a camera run,
+ * with many points that each carry some detection error.
+ */
+export type GradientMethod = "difference" | "local-fit";
+
+export function derive(
+  data: Sample[],
+  method: GradientMethod = "difference",
+): Derived {
   const xPts = data.map((d) => ({ t: d.t, s: d.x }));
   const yPts = data.map((d) => ({ t: d.t, s: d.y }));
-  const vxPts = derivative(xPts);
-  const vyPts = derivative(yPts);
+  let vxPts: Pt[];
+  let vyPts: Pt[];
+  let axPts: Pt[];
+  let ayPts: Pt[];
+  if (method === "local-fit") {
+    ({ v: vxPts, a: axPts } = localFit(xPts));
+    ({ v: vyPts, a: ayPts } = localFit(yPts));
+  } else {
+    vxPts = derivative(xPts);
+    vyPts = derivative(yPts);
+    axPts = derivative(vxPts);
+    ayPts = derivative(vyPts);
+  }
   const n = Math.min(vxPts.length, vyPts.length);
   const speedPts: Pt[] = [];
   for (let i = 0; i < n; i++) {
@@ -38,9 +66,27 @@ export function derive(data: Sample[]): Derived {
     vxPts,
     vyPts,
     speedPts,
-    axPts: derivative(vxPts),
-    ayPts: derivative(vyPts),
+    axPts,
+    ayPts,
   };
+}
+
+export type Energy = { t: number; ke: number; gpe: number; total: number };
+
+/**
+ * Energy stores at each point, in joules. KE uses the full speed. GPE is
+ * measured from the lowest position in the run, not from the graphs' origin,
+ * so that nothing that falls ends up with a negative energy. The positions
+ * themselves are left alone.
+ */
+export function energies(data: Sample[], speedPts: Pt[], massKg: number): Energy[] {
+  const lowest = data.reduce((low, s) => Math.min(low, s.y), Infinity);
+  return data.map((s, i) => {
+    const v = speedPts[i]?.s ?? 0;
+    const ke = 0.5 * massKg * v * v;
+    const gpe = massKg * G * (s.y - lowest);
+    return { t: s.t, ke, gpe, total: ke + gpe };
+  });
 }
 
 export function unitLabels(unit: Unit): { s: string; v: string; a: string } {
@@ -60,7 +106,7 @@ export function csvHeaders(unit: Unit, energy: boolean): string[] {
     `ay / ${unit} s^-2`,
   ];
   return energy
-    ? [...base, "Fx / N", "Fy / N", "KE / J", "GPE / J", "total E / J"]
+    ? [...base, "Fx / N", "Fy / N", "KE / J", "GPE / J", "Sum of kinetic and gravitational stores / J"]
     : base;
 }
 

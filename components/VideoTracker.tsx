@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MotionAnalysis from "./MotionAnalysis";
 import StepBanner from "./StepBanner";
 import { measureFps, supportsFrameCallback } from "@/lib/fps";
-import { scaleFromCalibration, type Sample } from "@/lib/motion";
+import { G, scaleFromCalibration, type Sample } from "@/lib/motion";
 
 /** A tap, stored in normalised video coordinates so it survives resize and zoom. */
 type Mark = { t: number; u: number; v: number };
@@ -58,7 +58,6 @@ export default function VideoTracker() {
   const [fpsStatus, setFpsStatus] = useState<FpsStatus>("manual");
   const [slowmo, setSlowmo] = useState(1);
   const [mass, setMass] = useState("");
-  const [gravity, setGravity] = useState("9.81");
 
   const [calA, setCalA] = useState<{ u: number; v: number } | null>(null);
   const [calB, setCalB] = useState<{ u: number; v: number } | null>(null);
@@ -388,7 +387,6 @@ export default function VideoTracker() {
   }, [marks, scale, dims, origin, slowmo]);
 
   const massKg = parseFloat(mass);
-  const g = parseFloat(gravity);
 
   // --------------------------------------------------------------- render
 
@@ -781,25 +779,7 @@ export default function VideoTracker() {
                 className="tabular mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
               />
               <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
-                Enter a mass to unlock the force and energy graphs
-              </span>
-            </label>
-
-            <label className="block text-[13px]">
-              <span className="text-[var(--text-secondary)]">
-                g / m s⁻²
-              </span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                min="0"
-                value={gravity}
-                onChange={(e) => setGravity(e.target.value)}
-                className="tabular mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
-              />
-              <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
-                Used for GPE — set 10 if that is your syllabus convention
+                Enter a mass to unlock the force and energy graphs (g = {G} m s⁻²)
               </span>
             </label>
           </div>
@@ -807,7 +787,6 @@ export default function VideoTracker() {
           <MotionAnalysis
             data={data}
             massKg={Number.isFinite(massKg) && massKg > 0 ? massKg : undefined}
-            g={Number.isFinite(g) && g > 0 ? g : undefined}
             unit={scale?.unit ?? "m"}
             csvFilename="kinematics-data.csv"
             auNote="No real length was given, so distances are in arbitrary units (1 a.u. = the calibration line)."

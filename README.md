@@ -11,7 +11,7 @@ Vercel.
 
 | Tool | Status | What it does |
 |---|---|---|
-| Kinematics video tracker | Ready | Frame-by-frame tap tracking of a filmed motion → stacked s–t, v–t, speed and acceleration graphs, fitted `u` and `a`, CSV export |
+| Kinematics video tracker | Ready | Frame-by-frame tap tracking of a filmed motion → stacked s–t, v–t, speed and acceleration graphs, CSV export |
 | Live motion tracker | Ready | Camera follows a yellow/orange ball by itself, graphs draw live; same analysis on Stop. Carts, pendulums, rolling balls |
 | Sound timing gates | Planned, hidden | Microphone as a pair of timing gates — free-fall `g`, speed of sound |
 | Waves & frequency | Planned, hidden | Live FFT from the microphone |
@@ -68,9 +68,9 @@ These constraints shaped the design and are worth knowing before adding tools:
 - **The frame rate is detected automatically** from the frames the browser
   presents (`requestVideoFrameCallback`, Safari 15.4+). Override it by hand if
   detection fails, or press Detect to retry.
-- **Enter a mass to unlock the energy graphs** — KE, GPE and total energy
-  against time, plus the same three columns in the table and exports. `g`
-  defaults to 9.81 and is editable for syllabuses that use 10.
+- **Enter a mass to unlock the energy graphs** — KE, GPE and the sum of
+  the two against time, plus the same three columns in the table and exports. `g`
+  is fixed at 10 m s⁻².
 - **Copy table data** puts the whole table on the clipboard tab-separated, so a
   paste into Google Sheets lands in individual cells with headings, no import
   dialog. Export CSV is there for a file.
@@ -84,17 +84,22 @@ These constraints shaped the design and are worth knowing before adding tools:
 - **The step banner always says what to do next.** Start camera → allow
   access → wait for the ring to lock on → Start → Stop. Recording stops by
   itself after 60 s.
-- **Set up before you start.** Once the camera is on, every setting and the
+- **Set up before you start.** Once the camera is on, the settings and the
   Start button sit in a rail over the left of the camera view (under it on
-  phones); "Hide" folds it away if it covers the ball. Mass and g are tucked
+  phones); "Hide" folds it away if it covers the ball. Mass is tucked
   under "Force & energy (optional)" and can also be entered after Stop.
-- **Tap the ball in the camera view** to re-sample its colour if the ring
-  will not lock on, or to track a differently coloured object. The swatch
-  shows the current target; "Reset" restores the default yellow/orange.
+- **Press "Select colour to track", then tap the object in the camera view**
+  if the ring will not lock on, or to track a differently coloured object.
+  Press it again to choose another colour. Taps do nothing until the button
+  is pressed. The circle above it only shows the current target, which starts
+  as yellow/orange.
+- **The settings cog holds colour sensitivity and smoothing.** It starts closed
+  for every new run, to keep Start close to the video.
   Colour detection sensitivity runs from strict (only colours very close to
-  the object) to loose (nearby shades too); Smoothing trades jitter
-  against lag (a One Euro filter: it filters hard when the object is still
-  and relaxes when it moves fast).
+  the object) to loose (nearby shades too); Smoothing steadies the
+  trail drawn on screen (a One Euro filter). The graphs and table use
+  the unsmoothed position: the filter lags a sudden move and then catches
+  up, which would read as extra acceleration.
 - **Scale comes from the ball's own diameter.** Enter it in metres. Leave the
   field blank to work in arbitrary units, where 1 a.u. is one ball diameter;
   the graphs, table and CSV are labelled `a.u.`, and the force and energy
@@ -111,7 +116,7 @@ These constraints shaped the design and are worth knowing before adding tools:
 - Graphs are stacked full-width on one linked time axis: displacement,
   velocity, speed and acceleration, then, when a mass is entered, net force
   (`F = ma`, x and y) and the energy stores (kinetic, gravitational potential
-  and total overlaid on one axis). Everything except force and energy works
+  and the sum of the two, overlaid on one axis). Everything except force and energy works
   without a mass.
 - **Pinch with two fingers** on a graph to zoom (a sideways pinch stretches
   time only; up-and-down stretches values only), **drag** to scroll when
@@ -130,24 +135,40 @@ These constraints shaped the design and are worth knowing before adding tools:
   iPad or resizing the window cannot corrupt collected data.
 - Scale comes from a two-tap calibration line of known length; screen `y` is
   flipped so that upward is positive.
-- Velocity uses a central difference (second-order accurate, no lag), with
-  one-sided differences at the ends.
-- KE uses the full speed (both components); GPE is measured from the origin the
-  student chose, so only *changes* in it are meaningful. Total energy is the
-  useful teaching line — flat means KE and GPE are trading cleanly.
+- **Video tracker:** velocity is the central difference of the positions, and
+  acceleration the central difference of the velocity, with one-sided
+  differences at the ends.
+- **Live tracker:** velocity and acceleration at each point come from a
+  parabola fitted to nine points, four either side (a Savitzky–Golay filter).
+  Differencing twice turns a 1 mm detection error into about 2 m s⁻² at
+  60 fps; the fit shares it out. Constant acceleration comes through exactly.
+  Next to a sudden change, such as a landing, the nine points are taken from
+  one side of it, so the speed just before comes from the fall alone. The
+  impact itself lasts less than a frame, so the acceleration graph steps from
+  one value to the next instead of showing the spike of the contact force.
+  Two changes fewer than nine points apart still blur together, and the first
+  and last four points of a run share the acceleration of the nearest
+  complete fit. Displacement stays as measured. The fit does not reach across
+  a gap of more than 0.2 s where the object was lost.
+- Potential energy uses a fixed `g` of 10 m s⁻² in both trackers (`G` in
+  `lib/motion.ts`). It never affects the measured acceleration.
+- KE uses the full speed (both components); GPE is measured from the
+  lowest position in the recording, so no energy is ever negative; the
+  displacement graph keeps its own origin. The sum of the two
+  stores is the useful teaching line — flat means KE and GPE are trading cleanly.
 - Each mark's timestamp is captured into a local before the state update, not
   read inside the updater. React runs updaters during the render pass, by which
   point the auto-advance has already moved the video on — reading the clock
   there stamps every point with the next frame's time.
-- Acceleration is reported twice — from a least-squares parabola fitted to `s–t`,
-  and from the gradient of a straight line fitted to `v–t`. Agreement between the
-  two is a good sanity check for students. The acceleration graph is the
-  central difference of the velocity, and net force is mass times that.
+- Net force is mass times the acceleration on the graph.
 - The live tracker scans each camera frame at 320 px wide, takes the centroid
-  of pixels matching the target hue (within a search window around the last
-  position once locked on), smooths it with a One Euro filter, and fixes one
+  of pixels matching the target hue, records it unsmoothed, and fixes one
   scale for the whole run from the median blob diameter so a single flickery
-  frame cannot bend the data. Time comes from the camera frame clock
+  frame cannot bend the data. Once locked on it searches a window around the
+  last position, and moves that window onto the object until all of it is
+  inside: a fast object cut off by the window edge would be recorded in the
+  wrong place, which shows up as a false spike in the acceleration. The One
+  Euro filter only steadies the trail drawn on screen. Time comes from the camera frame clock
   (`requestVideoFrameCallback`), with `requestAnimationFrame` as a fallback.
 
 ## Project structure
@@ -161,13 +182,13 @@ app/
 components/
   VideoTracker.tsx    the video tracker (client component)
   LiveTracker.tsx     camera, frame loop and live UI
-  MotionAnalysis.tsx  shared graphs, fits, table and export
+  MotionAnalysis.tsx  shared graphs, table and export
   StepBanner.tsx      the "what to do next" banner
   Chart.tsx           dependency-free SVG chart with hover readout, zoom and scroll
 lib/
-  fit.ts              least-squares fits, central-difference derivative
+  fit.ts              least-squares fits, central-difference and local-fit derivatives
   motion.ts           samples → velocity, speed, acceleration; unit labels
-  colour.ts           colour-blob detection on ImageData
+  colour.ts           colour-blob detection and frame-to-frame tracking on ImageData
   filter.ts           One Euro filter
   live.ts             live-run scale and finalisation
   view.ts             axis zoom/scroll range maths
@@ -187,7 +208,8 @@ npm run e2e           # Playwright clickthroughs in Chromium with a fake camera
 The end-to-end tests drive Chromium with `--use-file-for-fake-video-capture`
 pointed at a generated Y4M clip of a yellow ball on a parabola, so the live
 tracker is exercised exactly as a student would use it: camera on, ring locks,
-Start, Stop, graphs, zoom, scroll, export. The video-tracker clickthrough uses
+Start, Stop, graphs, zoom, scroll, export. A second clip of a ball let go from
+rest checks that a drop reads close to `g`. The video-tracker clickthrough uses
 the same clip as VP9/WebM; it is skipped if the fixture is missing.
 
 GitHub Actions runs the build, the unit tests and the browser tests on every

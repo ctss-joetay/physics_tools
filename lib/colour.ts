@@ -116,6 +116,48 @@ export function findBlob(
   };
 }
 
+/** Half-width of the search window, in object diameters. */
+const WINDOW_HALF = 1.5;
+/** Scans allowed for the window to settle on a moving object. */
+const MAX_WINDOW_SCANS = 4;
+
+/**
+ * Find the object near where it was in the previous frame.
+ *
+ * A fast object can be half out of the window centred on its old position.
+ * The part still inside has its centroid pulled back towards that old
+ * position (and a diameter that is too small), which puts a kink in the data
+ * that reads as a false acceleration. So the window is moved onto what was
+ * found and scanned again until it stops moving, which leaves the whole
+ * object inside it. Nothing in the window at all means a very fast move or a
+ * lost object: look everywhere once.
+ */
+export function trackBlob(
+  img: ImageData,
+  target: Target,
+  prev: Blob | null,
+): Blob | null {
+  if (!prev) return findBlob(img, target, null);
+  const half = WINDOW_HALF * prev.diameter;
+  let { cx, cy } = prev;
+  let found: Blob | null = null;
+  for (let i = 0; i < MAX_WINDOW_SCANS; i++) {
+    const next = findBlob(img, target, {
+      x: cx - half,
+      y: cy - half,
+      w: 2 * half,
+      h: 2 * half,
+    });
+    if (!next) break;
+    found = next;
+    const settled = Math.hypot(next.cx - cx, next.cy - cy) < 0.5;
+    cx = next.cx;
+    cy = next.cy;
+    if (settled) break;
+  }
+  return found ?? findBlob(img, target, null);
+}
+
 /**
  * Median hue of the bright, saturated pixels within `radius` of a point —
  * what a tap on the object should set as the new target. Null when the tap

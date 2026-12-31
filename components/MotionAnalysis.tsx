@@ -2,36 +2,44 @@
 
 import { memo, useMemo, useState } from "react";
 import Chart, { type Hover } from "./Chart";
-import { fitLinear, fitQuadratic, sig } from "@/lib/fit";
 import { copyText, downloadCsv, toCsv, toTsv } from "@/lib/csv";
-import { csvHeaders, derive, unitLabels, type Sample, type Unit } from "@/lib/motion";
+import {
+  csvHeaders,
+  derive,
+  energies,
+  unitLabels,
+  type GradientMethod,
+  type Sample,
+  type Unit,
+} from "@/lib/motion";
 import type { Range } from "@/lib/view";
 
 type Props = {
   data: Sample[];
   /** Parsed and validated by the parent; absent disables force and energy. */
   massKg?: number;
-  g?: number;
   /** "m" normally; "a.u." when no real length was given. Drives every label. */
   unit: Unit;
   csvFilename: string;
   /** One-line explanation shown when unit is "a.u.". */
   auNote?: string;
+  /** How velocity and acceleration are taken from the positions. */
+  method?: GradientMethod;
 };
 
 const CHART_H = 240;
 
 /**
  * Everything below the tracking surface, shared by the video and live
- * trackers: stacked graphs on one linked time axis, fits, table, export.
+ * trackers: stacked graphs on one linked time axis, table, export.
  */
 export default function MotionAnalysis({
   data,
   massKg,
-  g,
   unit,
   csvFilename,
   auNote,
+  method = "difference",
 }: Props) {
   const [copied, setCopied] = useState(false);
   // One time view shared by every stacked chart, so zooming or scrolling
@@ -40,23 +48,19 @@ export default function MotionAnalysis({
   // Likewise one hovered/pinned instant, highlighted on every chart at once.
   const [hover, setHover] = useState<Hover | null>(null);
 
-  const d = useMemo(() => derive(data), [data]);
+  const d = useMemo(() => derive(data, method), [data, method]);
   const labels = unitLabels(unit);
 
-  const fitX = useMemo(() => fitQuadratic(d.xPts), [d.xPts]);
-  const fitY = useMemo(() => fitQuadratic(d.yPts), [d.yPts]);
-  const fitVx = useMemo(() => fitLinear(d.vxPts), [d.vxPts]);
-  const fitVy = useMemo(() => fitLinear(d.vyPts), [d.vyPts]);
-
+  const tDomain = useMemo<Range>(
+    () => (data.length ? [data[0].t, data[data.length - 1].t] : [0, 1]),
+    [data],
+  );
   // Joules and newtons need metres and a mass; otherwise these stay hidden.
   const dynamicsOn =
     unit === "m" &&
     massKg !== undefined &&
     Number.isFinite(massKg) &&
-    massKg > 0 &&
-    g !== undefined &&
-    Number.isFinite(g) &&
-    g > 0;
+    massKg > 0;
 
   const force = useMemo(() => {
     if (!dynamicsOn) return [];
@@ -68,23 +72,10 @@ export default function MotionAnalysis({
     }));
   }, [d.axPts, d.ayPts, massKg, dynamicsOn]);
 
-  /**
-   * Energy stores at each tracked point. KE uses the full speed; GPE is
-   * measured from whatever the student chose as the origin, so total energy
-   * is only conserved to within the accuracy of their data — which is the
-   * interesting part.
-   */
-  const energy = useMemo(() => {
-    if (!dynamicsOn) return [];
-    const m = massKg as number;
-    const gg = g as number;
-    return data.map((s, i) => {
-      const v = d.speedPts[i]?.s ?? 0;
-      const ke = 0.5 * m * v * v;
-      const gpe = m * gg * s.y;
-      return { t: s.t, ke, gpe, total: ke + gpe };
-    });
-  }, [data, d.speedPts, massKg, g, dynamicsOn]);
+  const energy = useMemo(
+    () => (dynamicsOn ? energies(data, d.speedPts, massKg as number) : []),
+    [data, d.speedPts, massKg, dynamicsOn],
+  );
 
   const headers = useMemo(() => csvHeaders(unit, dynamicsOn), [unit, dynamicsOn]);
 
@@ -154,14 +145,10 @@ export default function MotionAnalysis({
       e: [
         { name: "Kinetic store", color: "var(--series-1)", points: energy.map((e) => ({ x: e.t, y: e.ke })) },
         { name: "Gravitational potential store", color: "var(--series-2)", points: energy.map((e) => ({ x: e.t, y: e.gpe })) },
-        { name: "Total", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
+        { name: "Sum of kinetic and gravitational stores", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
       ],
     }),
     [d, force, energy],
-  );
-  const tDomain = useMemo<Range>(
-    () => (data.length ? [data[0].t, data[data.length - 1].t] : [0, 1]),
-    [data],
   );
   const tableHeaders = useMemo(
     () => [
@@ -173,7 +160,7 @@ export default function MotionAnalysis({
       `speed / ${labels.v}`,
       `ax / ${labels.a}`,
       `ay / ${labels.a}`,
-      ...(dynamicsOn ? ["Fx / N", "Fy / N", "KE / J", "GPE / J", "total E / J"] : []),
+      ...(dynamicsOn ? ["Fx / N", "Fy / N", "KE / J", "GPE / J", "Sum of kinetic and gravitational stores / J"] : []),
     ],
     [labels.s, labels.v, labels.a, dynamicsOn],
   );
@@ -239,13 +226,6 @@ export default function MotionAnalysis({
               height={300}
               series={series.e}
             />
-            <p className="px-1 text-[14px] leading-relaxed text-[var(--text-muted)]">
-              The gravitational potential store is measured from the origin, so
-              only <em>changes</em> in it are meaningful. A flat total line
-              means the kinetic and gravitational stores are trading cleanly; a
-              drifting one usually means tracking scatter or a scale that is
-              slightly off, which is worth discussing with students.
-            </p>
           </>
         )}
         {unit === "a.u." && auNote && (
@@ -254,64 +234,6 @@ export default function MotionAnalysis({
           </p>
         )}
       </section>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        {(
-          [
-            ["Horizontal (x)", fitX, fitVx, "var(--series-1)"],
-            ["Vertical (y)", fitY, fitVy, "var(--series-2)"],
-          ] as const
-        ).map(([label, q, l, color]) => (
-          <div
-            key={label}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4"
-            data-testid={`fit-${label.startsWith("H") ? "x" : "y"}`}
-          >
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className="inline-block h-0.5 w-4 rounded-full"
-                style={{ background: color }}
-              />
-              <h3 className="text-[16px] font-medium">{label}</h3>
-            </div>
-            {q ? (
-              <dl className="tabular mt-3 space-y-1.5 text-[15px]">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[var(--text-secondary)]">
-                    Initial velocity, u
-                  </dt>
-                  <dd>
-                    {sig(q.u)} {labels.v}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[var(--text-secondary)]">
-                    Acceleration, a (s–t fit)
-                  </dt>
-                  <dd data-testid="fit-a">
-                    {sig(q.a)} {labels.a}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[var(--text-secondary)]">
-                    Acceleration, a (v–t gradient)
-                  </dt>
-                  <dd>{l ? `${sig(l.m)} ${labels.a}` : "—"}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[var(--text-secondary)]">r² of s–t fit</dt>
-                  <dd>{sig(q.r2, 4)}</dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="mt-3 text-[15px] text-[var(--text-muted)]">
-                Need at least 3 points for a fit.
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
 
       <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
