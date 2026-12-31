@@ -94,6 +94,8 @@ export default function LiveTracker() {
   const [liveScale, setLiveScale] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [sampleMsg, setSampleMsg] = useState<string | null>(null);
+  /** "Select colour to track" was pressed: the next tap on the view picks it. */
+  const [picking, setPicking] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof finaliseRun>>(null);
   const [tooFew, setTooFew] = useState(false);
   /** Setup rail over the camera view; can be folded away if it hides the ball. */
@@ -439,8 +441,20 @@ export default function LiveTracker() {
 
   // ------------------------------------------------------------ tap to sample
 
+  const startPicking = () => {
+    setSampleMsg(null);
+    setPicking(true);
+    // On a phone the button sits below the camera view, which may be off screen.
+    surfaceRef.current?.scrollIntoView({ block: "nearest" });
+  };
+
+  // Losing the camera ends a pick that was under way.
+  useEffect(() => {
+    if (phase !== "preview") setPicking(false);
+  }, [phase]);
+
   const onSurfaceTap = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (phase !== "preview") return;
+    if (phase !== "preview" || !picking) return;
     const c = canvasRef.current;
     const dims = scan;
     const el = surfaceRef.current;
@@ -453,10 +467,11 @@ export default function LiveTracker() {
     const img = ctx.getImageData(0, 0, dims.w, dims.h);
     const hue = sampleHue(img, x, y, 4);
     if (hue === null) {
-      setSampleMsg("That spot isn't a bright colour — tap the ball itself.");
+      setSampleMsg("That spot isn't a bright enough colour. Tap the object again.");
     } else {
       setTarget((t) => ({ ...t, hue }));
-      setSampleMsg(`Now tracking hue ${Math.round(hue)}°.`);
+      setPicking(false);
+      setSampleMsg("Colour selected.");
       lastBlobRef.current = null;
     }
     setTimeout(() => setSampleMsg(null), 2500);
@@ -538,6 +553,13 @@ export default function LiveTracker() {
           tone: "info" as const,
         };
       case "preview":
+        if (picking) {
+          return {
+            step: "Step 2 of 3 — Select a colour",
+            instruction: "Tap the object in the camera view to track its colour.",
+            tone: "info" as const,
+          };
+        }
         return blob
           ? {
               step: "Step 2 of 3 — Ready",
@@ -547,7 +569,7 @@ export default function LiveTracker() {
           : {
               step: "Step 2 of 3 — Find the object",
               instruction:
-                "Point the camera at a bright yellow or orange ball. If the ring doesn't lock on, tap the ball to sample its colour.",
+                "Point the camera at your object. If the ring doesn't lock on, press Select colour to track, then tap the object.",
               tone: "info" as const,
             };
       case "recording":
@@ -659,7 +681,9 @@ export default function LiveTracker() {
             ref={surfaceRef}
             data-tap-surface
             onPointerUp={onSurfaceTap}
-            className="relative w-full select-none overflow-hidden rounded-lg bg-black"
+            className={`relative w-full select-none overflow-hidden rounded-lg bg-black ${
+              picking ? "cursor-crosshair" : ""
+            }`}
             style={{
               aspectRatio: scan ? scan.w / scan.h : 16 / 9,
               touchAction: "manipulation",
@@ -721,7 +745,7 @@ export default function LiveTracker() {
               </svg>
             )}
 
-            {phase !== "done" && lost && (
+            {phase !== "done" && lost && !picking && (
               <div
                 data-testid="lost-badge"
                 className={`absolute top-2 rounded-md bg-black/70 px-2 py-1 text-[14px] text-white ${
@@ -730,7 +754,7 @@ export default function LiveTracker() {
               >
                 {phase === "recording"
                   ? "Lost — looking…"
-                  : "Looking for a yellow/orange object…"}
+                  : "Looking for the target colour…"}
               </div>
             )}
 
@@ -746,7 +770,7 @@ export default function LiveTracker() {
             {sampleMsg && (
               <div
                 className={`absolute bottom-2 right-2 rounded-md bg-black/70 px-3 py-1.5 text-center text-[14px] text-white ${
-                  phase === "preview" && railOpen ? "left-2 sm:left-[23rem]" : "left-2"
+                  phase === "preview" && railOpen && !picking ? "left-2 sm:left-[23rem]" : "left-2"
                 }`}
               >
                 {sampleMsg}
@@ -754,10 +778,31 @@ export default function LiveTracker() {
             )}
           </div>
 
+          {/* The rail makes way while a colour is being picked, so nothing
+              covers the object. Also a sibling of the tap surface. */}
+          {phase === "preview" && picking && (
+            <div
+              data-testid="pick-prompt"
+              className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-3 rounded-lg bg-black/80 py-2 pl-3 pr-2 text-[15px] text-white"
+            >
+              <span>Tap the object to select its colour</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPicking(false);
+                  setSampleMsg(null);
+                }}
+                className="rounded-md border border-white/50 px-2.5 py-1 text-[14px]"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+
           {/* Setup rail: over the left of the camera view on tablets and up,
               stacked under it on phones. A sibling of the tap surface, so
               touching a control never samples a colour. */}
-          {phase === "preview" && (
+          {phase === "preview" && !picking && (
             <aside
               data-testid="setup-rail"
               className={`mt-3 flex flex-col rounded-lg border border-[var(--border)] bg-[var(--surface-1)] sm:absolute sm:left-2 sm:top-2 sm:mt-0 sm:w-[22rem] sm:bg-[var(--surface-1)]/90 sm:shadow-lg sm:backdrop-blur ${
@@ -783,28 +828,25 @@ export default function LiveTracker() {
               >
                 <div className="grid grid-cols-2 items-start gap-3">
                   <div className="text-[15px]">
-                    <span className="text-[var(--text-secondary)]">Target colour</span>
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[var(--text-secondary)]">Target colour</span>
+                      {/* Shows the colour only; the button below changes it. */}
                       <span
                         data-testid="sample-swatch"
+                        role="img"
                         aria-label={`target hue ${Math.round(target.hue)} degrees`}
-                        className="inline-block h-[42px] w-[42px] shrink-0 rounded-full border border-[var(--border)]"
+                        className="inline-block h-5 w-5 shrink-0 rounded-full border border-[var(--border)]"
                         style={{ background: hueToCss(target.hue) }}
                       />
-                      <button
-                        type="button"
-                        onClick={() => setTarget((t) => ({ ...t, hue: DEFAULT_TARGET.hue }))}
-                        disabled={target.hue === DEFAULT_TARGET.hue}
-                        aria-label="Reset to yellow/orange"
-                        title="Reset to yellow/orange"
-                        className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-[14px] disabled:opacity-40"
-                      >
-                        Reset
-                      </button>
                     </div>
-                    <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-                      Tap the object in the camera view to change colour
-                    </span>
+                    <button
+                      type="button"
+                      onClick={startPicking}
+                      data-testid="pick-colour"
+                      className="mt-1 w-full rounded-lg border-2 border-[var(--series-1)] px-2 py-2 text-[15px] font-medium leading-tight text-[var(--series-1)]"
+                    >
+                      Select colour to track
+                    </button>
                   </div>
 
                   {diameterField}
@@ -869,7 +911,7 @@ export default function LiveTracker() {
 
               <div className="space-y-2 border-t border-[var(--border)] p-3 sm:mt-2">
                 <p className="flex flex-wrap justify-between gap-x-3 text-[14px] text-[var(--text-muted)]">
-                  <span>{blob ? "Object found." : "Waiting for a bright yellow/orange object…"}</span>
+                  <span>{blob ? "Object found." : "Waiting for the target colour…"}</span>
                   {liveScale && (
                     <span data-testid="scale-readout" className="tabular">
                       {liveScale}

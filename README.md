@@ -86,9 +86,11 @@ These constraints shaped the design and are worth knowing before adding tools:
   Start button sit in a rail over the left of the camera view (under it on
   phones); "Hide" folds it away if it covers the ball. Mass is tucked
   under "Force & energy (optional)" and can also be entered after Stop.
-- **Tap the ball in the camera view** to re-sample its colour if the ring
-  will not lock on, or to track a differently coloured object. The swatch
-  shows the current target; "Reset" restores the default yellow/orange.
+- **Press "Select colour to track", then tap the object in the camera view**
+  if the ring will not lock on, or to track a differently coloured object.
+  Press it again to choose another colour. Taps do nothing until the button
+  is pressed. The circle above it only shows the current target, which starts
+  as yellow/orange.
   Colour detection sensitivity runs from strict (only colours very close to
   the object) to loose (nearby shades too); Smoothing steadies the
   trail drawn on screen (a One Euro filter). The graphs, fits and table use

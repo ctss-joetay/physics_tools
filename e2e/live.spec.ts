@@ -136,6 +136,68 @@ test("a student tracks the fake ball live, from camera to graphs", async ({ page
   await expect(banner(page)).toContainText("Step 2 of 3", { timeout: 15_000 });
 });
 
+test("a student selects the colour to track, and presses the button again to change it", async ({
+  page,
+}) => {
+  await page.goto("/live");
+  await page.getByTestId("primary-action").click();
+  await expect(banner(page)).toContainText("Ready", { timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /reset/i })).toHaveCount(0);
+
+  const swatch = page.getByTestId("sample-swatch");
+  const surface = page.locator("[data-tap-surface]");
+  const before = await swatch.getAttribute("aria-label");
+  const tapBall = async () => {
+    // The ball is moving, so read where the ring is and tap there at once.
+    await page.getByTestId("track-ring").evaluate((ring) => {
+      const r = ring.getBoundingClientRect();
+      document.querySelector("[data-tap-surface]")!.dispatchEvent(
+        new PointerEvent("pointerup", {
+          clientX: r.left + r.width / 2,
+          clientY: r.top + r.height / 2,
+          bubbles: true,
+        }),
+      );
+    });
+  };
+
+  // Without the button, a tap on the ball changes nothing.
+  await tapBall();
+  await page.waitForTimeout(200);
+  expect(await swatch.getAttribute("aria-label")).toBe(before);
+
+  // Nor does the colour circle: it only shows the current colour.
+  await swatch.click();
+  await expect(page.getByTestId("pick-prompt")).toHaveCount(0);
+
+  // The button prompts for a tap and clears the settings out of the way.
+  await page.getByRole("button", { name: "Select colour to track" }).click();
+  await expect(banner(page)).toContainText("Tap the object");
+  await expect(page.getByTestId("pick-prompt")).toBeVisible();
+  await expect(page.getByTestId("setup-rail")).toHaveCount(0);
+
+  // The grey background is not a colour: say so and keep waiting.
+  const box = (await surface.boundingBox())!;
+  await surface.click({ position: { x: box.width - 10, y: box.height - 10 } });
+  await expect(page.getByText("isn't a bright enough colour")).toBeVisible();
+  await expect(page.getByTestId("pick-prompt")).toBeVisible();
+
+  // A tap on the ball selects its colour (about 47°) and the ring locks on.
+  await tapBall();
+  await expect(page.getByTestId("pick-prompt")).toHaveCount(0);
+  await expect(swatch).toHaveAttribute("aria-label", /target hue 4[4-9] degrees/);
+  expect(await swatch.getAttribute("aria-label")).not.toBe(before);
+  await expect(banner(page)).toContainText("Ready");
+
+  // Pressing it again starts over; Cancel keeps the colour.
+  const picked = await swatch.getAttribute("aria-label");
+  await page.getByRole("button", { name: "Select colour to track" }).click();
+  await expect(page.getByTestId("pick-prompt")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("setup-rail")).toBeVisible();
+  expect(await swatch.getAttribute("aria-label")).toBe(picked);
+});
+
 test("a blank diameter gives arbitrary units and hides force and energy", async ({ page }) => {
   await page.goto("/live");
   await page.getByTestId("primary-action").click();
