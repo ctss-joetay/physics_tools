@@ -11,6 +11,13 @@ type Tool = {
 
 const TOOLS: Tool[] = [
   {
+    href: "/quick-recall",
+    name: "Quick recall",
+    blurb:
+      "Multiple-choice quizzes on prefixes, unit conversions and vectors. A wrong answer explains the mistake before you try again.",
+    status: "ready",
+  },
+  {
     href: "/kinematics",
     name: "Kinematics video tracker",
     blurb:

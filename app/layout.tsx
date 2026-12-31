@@ -37,6 +37,12 @@ export default function RootLayout({
               Kinematics
             </Link>
             <Link
+              href="/quick-recall"
+              className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              Quick recall
+            </Link>
+            <Link
               href="/live"
               className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
