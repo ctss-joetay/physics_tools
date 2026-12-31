@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fitQuadratic } from "../lib/fit";
 import { banner, expectStackedGraphs, pinchWheel, touchPinch, xTicks } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -30,6 +31,11 @@ test("a student tracks the fake ball live, from camera to graphs", async ({ page
   const rail = page.getByTestId("setup-rail");
   await expect(rail).toBeVisible();
   await expect(rail.getByTestId("primary-action")).toHaveText("Start");
+  // Sensitivity and smoothing stay behind the cog until asked for.
+  const cog = rail.getByRole("button", { name: "Settings" });
+  await expect(rail.getByRole("slider")).toHaveCount(0);
+  await cog.click();
+  await expect(rail.getByRole("slider")).toHaveCount(2);
 
   // The drawn ball is 36 px across in a 640-wide feed → 0.36 m makes 1 px = 1 cm.
   await page.getByTestId("diameter-input").fill("0.36");
@@ -79,8 +85,14 @@ test("a student tracks the fake ball live, from camera to graphs", async ({ page
   // feed loops every 6 s and is static for its first half second, so a run
   // may include a reset or a pause; allow a generous tolerance and only
   // require the sign and order of magnitude to be right.
-  const aText = await page.getByTestId("fit-y").getByTestId("fit-a").textContent();
-  const a = parseFloat(aText ?? "NaN");
+  const { a } = fitQuadratic(
+    await rows.evaluateAll((trs) =>
+      trs.map((tr) => {
+        const cells = [...tr.querySelectorAll("td")].map((td) => Number(td.textContent));
+        return { t: cells[0], s: cells[2] };
+      }),
+    ),
+  )!;
   expect(a).toBeLessThan(-0.5);
   expect(a).toBeGreaterThan(-2.5);
 
@@ -131,9 +143,73 @@ test("a student tracks the fake ball live, from camera to graphs", async ({ page
   await touchPinch(page, '[data-testid="graphs"] [data-chart] svg', 100, 300);
   await expect(page.getByTestId("reset-zoom").first()).toBeVisible();
 
-  // New run returns to step 2 with the camera back on.
+  // New run returns to step 2 with the camera back on and the cog closed.
   await page.getByTestId("primary-action").click();
   await expect(banner(page)).toContainText("Step 2 of 3", { timeout: 15_000 });
+  await expect(cog).toBeVisible();
+  await expect(rail.getByRole("slider")).toHaveCount(0);
+});
+
+test("a student selects the colour to track, and presses the button again to change it", async ({
+  page,
+}) => {
+  await page.goto("/live");
+  await page.getByTestId("primary-action").click();
+  await expect(banner(page)).toContainText("Ready", { timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /reset/i })).toHaveCount(0);
+
+  const swatch = page.getByTestId("sample-swatch");
+  const surface = page.locator("[data-tap-surface]");
+  const before = await swatch.getAttribute("aria-label");
+  const tapBall = async () => {
+    // The ball is moving, so read where the ring is and tap there at once.
+    await page.getByTestId("track-ring").evaluate((ring) => {
+      const r = ring.getBoundingClientRect();
+      document.querySelector("[data-tap-surface]")!.dispatchEvent(
+        new PointerEvent("pointerup", {
+          clientX: r.left + r.width / 2,
+          clientY: r.top + r.height / 2,
+          bubbles: true,
+        }),
+      );
+    });
+  };
+
+  // Without the button, a tap on the ball changes nothing.
+  await tapBall();
+  await page.waitForTimeout(200);
+  expect(await swatch.getAttribute("aria-label")).toBe(before);
+
+  // Nor does the colour circle: it only shows the current colour.
+  await swatch.click();
+  await expect(page.getByTestId("pick-prompt")).toHaveCount(0);
+
+  // The button prompts for a tap and clears the settings out of the way.
+  await page.getByRole("button", { name: "Select colour to track" }).click();
+  await expect(banner(page)).toContainText("Tap the object");
+  await expect(page.getByTestId("pick-prompt")).toBeVisible();
+  await expect(page.getByTestId("setup-rail")).toHaveCount(0);
+
+  // The grey background is not a colour: say so and keep waiting.
+  const box = (await surface.boundingBox())!;
+  await surface.click({ position: { x: box.width - 10, y: box.height - 10 } });
+  await expect(page.getByText("isn't a bright enough colour")).toBeVisible();
+  await expect(page.getByTestId("pick-prompt")).toBeVisible();
+
+  // A tap on the ball selects its colour (about 47°) and the ring locks on.
+  await tapBall();
+  await expect(page.getByTestId("pick-prompt")).toHaveCount(0);
+  await expect(swatch).toHaveAttribute("aria-label", /target hue 4[4-9] degrees/);
+  expect(await swatch.getAttribute("aria-label")).not.toBe(before);
+  await expect(banner(page)).toContainText("Ready");
+
+  // Pressing it again starts over; Cancel keeps the colour.
+  const picked = await swatch.getAttribute("aria-label");
+  await page.getByRole("button", { name: "Select colour to track" }).click();
+  await expect(page.getByTestId("pick-prompt")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("setup-rail")).toBeVisible();
+  expect(await swatch.getAttribute("aria-label")).toBe(picked);
 });
 
 test("a blank diameter gives arbitrary units and hides force and energy", async ({ page }) => {
@@ -156,9 +232,9 @@ test("a blank diameter gives arbitrary units and hides force and energy", async 
   await expectStackedGraphs(page, false);
   await expect(page.getByTestId("au-note")).toContainText("arbitrary units");
   await expect(page.getByText("Energy stores–time")).toHaveCount(0);
-  await expect(page.getByTestId("fit-y").getByTestId("fit-a")).toContainText("a.u. s⁻²");
   const header = page.locator('[data-testid="data-table"] thead').first();
   await expect(header).toContainText("x / a.u.");
+  await expect(header).toContainText("ay / a.u. s⁻²");
   await expect(header).not.toContainText("KE / J");
 });
 
@@ -177,7 +253,24 @@ test("with a mass, force and energy store graphs join the stack", async ({ page 
   await expectStackedGraphs(page, true);
   await expect(page.getByText("Kinetic store", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Gravitational potential store", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Sum of kinetic and gravitational stores", { exact: true }).first()).toBeVisible();
   await expect(page.locator('[data-testid="data-table"] thead')).toContainText("Fx / N");
+  // g is fixed at 10 for the potential store: there is no box for it. GPE is
+  // measured from the lowest position, so GPE = m·10·(y − lowest y), never
+  // negative, while y itself still starts from zero.
+  await expect(page.locator('input[type="number"]')).toHaveCount(2); // diameter and mass
+  const rows = await page
+    .locator('[data-testid="data-table"] tbody tr')
+    .evaluateAll((trs) =>
+      trs.map((tr) => [...tr.querySelectorAll("td")].map((td) => Number(td.textContent))),
+    );
+  expect(rows[0][2]).toBe(0);
+  const lowest = Math.min(...rows.map((r) => r[2]));
+  const highest = rows.reduce((a, b) => (b[2] > a[2] ? b : a));
+  expect(highest[2] - lowest).toBeGreaterThan(0.1);
+  expect(highest[11] / (0.058 * (highest[2] - lowest))).toBeCloseTo(10, 1);
+  expect(Math.min(...rows.map((r) => r[11]))).toBe(0);
+  expect(Math.min(...rows.map((r) => r[12]))).toBeGreaterThanOrEqual(0);
 });
 
 test("recording stops by itself at the time limit", async ({ page }) => {

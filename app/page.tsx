@@ -5,14 +5,30 @@ type Tool = {
   name: string;
   blurb: string;
   status: "ready" | "planned";
+  /** Keeps the entry but leaves its card off the home page. Delete to show it. */
+  hidden?: boolean;
 };
 
 const TOOLS: Tool[] = [
   {
+    href: "/quick-recall",
+    name: "Quick recall",
+    blurb:
+      "Multiple-choice quizzes on prefixes, unit conversions and vectors. A wrong answer explains the mistake before you try again.",
+    status: "ready",
+  },
+  {
     href: "/kinematics",
     name: "Kinematics video tracker",
     blurb:
-      "Film a moving object, tap it frame by frame, and get displacement–time and velocity–time graphs with a fitted acceleration.",
+      "Film a moving object, tap it frame by frame, and get displacement–time and velocity–time and acceleration–time graphs.",
+    status: "ready",
+  },
+  {
+    href: "/definitions",
+    name: "Definition revision",
+    blurb:
+      "Flashcards for the K323, K326 and K223 syllabuses. Pick your chapters, tap a card to see the definition, and swipe.",
     status: "ready",
   },
   {
@@ -28,13 +44,7 @@ const TOOLS: Tool[] = [
     blurb:
       "Use the microphone as a pair of timing gates — free-fall g, speed of sound, collision timings.",
     status: "planned",
-  },
-  {
-    href: "/kinematics",
-    name: "Pendulum timer",
-    blurb:
-      "Accelerometer or microphone period measurement, averaged over many swings.",
-    status: "planned",
+    hidden: true,
   },
   {
     href: "/kinematics",
@@ -42,6 +52,7 @@ const TOOLS: Tool[] = [
     blurb:
       "Live FFT from the microphone — resonance tubes, tuning forks, beats.",
     status: "planned",
+    hidden: true,
   },
 ];
 
@@ -58,7 +69,7 @@ export default function Home() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2">
-        {TOOLS.map((tool) => {
+        {TOOLS.filter((tool) => !tool.hidden).map((tool) => {
           const ready = tool.status === "ready";
           const card = (
             <div

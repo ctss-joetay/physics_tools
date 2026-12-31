@@ -23,7 +23,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-dvh antialiased">
         <header className="border-b border-[var(--border)] bg-[var(--surface-1)]">
-          <nav className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
+          <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6 px-4 py-3">
             <Link
               href="/"
               className="text-sm font-semibold tracking-tight text-[var(--text-primary)]"
@@ -37,10 +37,22 @@ export default function RootLayout({
               Kinematics
             </Link>
             <Link
+              href="/quick-recall"
+              className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              Quick recall
+            </Link>
+            <Link
               href="/live"
               className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Live
+            </Link>
+            <Link
+              href="/definitions"
+              className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              Definition revision
             </Link>
           </nav>
         </header>

@@ -3,14 +3,19 @@
  *
  *   e2e/fixtures/out/ball.y4m   a yellow ball on a parabola, 640x360, 30 fps, 6 s
  *   e2e/fixtures/out/blank.y4m  grey frames only, for the "object never seen" test
- *   e2e/fixtures/out/ball.webm  the same ball clip as VP9/WebM (the only encoder
- *                               Playwright's bundled ffmpeg has), for the
- *                               video-tracker clickthrough; skipped if ffmpeg is absent
+ *   e2e/fixtures/out/drop.y4m   the same ball let go from rest, 3 s, for the free-fall test
+ *   e2e/fixtures/out/ball.webm  the same ball clip as VP9/WebM, for the video-tracker
+ *                               clickthrough; made with Playwright's bundled ffmpeg
+ *                               on macOS and the installed ffmpeg elsewhere;
+ *                               skipped if ffmpeg is absent
  *
  * Geometry (pixels, screen y down):
  *   x = 80 + 80·t,   y = 300 − 240·t + 60·t²   for t in [0.5, 4.5), static before,
  *   held at the end afterwards. Ball diameter 36 px. If the test enters a
  *   diameter of 0.36 m, 1 px = 0.01 m, so vx = 0.8 m/s and ay = −1.2 m/s².
+ *
+ * Drop geometry: ball diameter 20 px standing for 0.067 m, held at y = 25 px
+ *   for 1.5 s, falls 1 m at 10 m/s², then stays where it landed.
  *
  * Run with: node --experimental-strip-types e2e/fixtures/make-ball.ts
  */
@@ -44,7 +49,15 @@ function ballAt(t: number): [number, number] {
   return [80 + 80 * tt, 300 - 240 * tt + 60 * tt * tt];
 }
 
-function frame(cx: number | null, cy: number | null): Buffer {
+const DROP_R = 10;
+const DROP_PX_PER_M = (2 * DROP_R) / 0.067;
+
+function dropAt(t: number): [number, number] {
+  const tt = Math.max(t - 1.5, 0);
+  return [320, 25 + DROP_PX_PER_M * Math.min(0.5 * 10 * tt * tt, 1)];
+}
+
+function frame(cx: number | null, cy: number | null, r = R): Buffer {
   const yPlane = Buffer.alloc(W * H);
   const uPlane = Buffer.alloc((W / 2) * (H / 2));
   const vPlane = Buffer.alloc((W / 2) * (H / 2));
@@ -56,7 +69,7 @@ function frame(cx: number | null, cy: number | null): Buffer {
   if (cx !== null && cy !== null) {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        if ((x - cx) ** 2 + (y - cy) ** 2 <= R * R) {
+        if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) {
           yPlane[y * W + x] = by;
           const ci = (y >> 1) * (W / 2) + (x >> 1);
           uPlane[ci] = bu;
@@ -68,19 +81,26 @@ function frame(cx: number | null, cy: number | null): Buffer {
   return Buffer.concat([Buffer.from("FRAME\n"), yPlane, uPlane, vPlane]);
 }
 
-function writeY4m(file: string, withBall: boolean) {
+function writeY4m(file: string, seconds: number, frameAt: (t: number) => Buffer) {
   const header = Buffer.from(`YUV4MPEG2 W${W} H${H} F${FPS}:1 Ip A1:1 C420jpeg\n`);
   const frames: Buffer[] = [header];
-  for (let i = 0; i < FPS * SECONDS; i++) {
-    const [cx, cy] = ballAt(i / FPS);
-    frames.push(withBall ? frame(cx, cy) : frame(null, null));
-  }
+  for (let i = 0; i < FPS * seconds; i++) frames.push(frameAt(i / FPS));
   writeFileSync(file, Buffer.concat(frames));
+}
+
+/** On Linux, Playwright's own ffmpeg has no VP9 encoder, so use the installed one. */
+function systemFfmpeg(): string | null {
+  try {
+    execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
+    return "ffmpeg";
+  } catch {
+    return null;
+  }
 }
 
 function findFfmpeg(): string | null {
   const cache = path.join(homedir(), "Library/Caches/ms-playwright");
-  if (!existsSync(cache)) return null;
+  if (!existsSync(cache)) return systemFfmpeg();
   const dirs = readdirSync(cache).filter((d) => d.startsWith("ffmpeg-")).sort();
   for (const d of dirs.reverse()) {
     const bins = readdirSync(path.join(cache, d)).filter((f) => f.startsWith("ffmpeg"));
@@ -90,9 +110,10 @@ function findFfmpeg(): string | null {
 }
 
 mkdirSync(OUT, { recursive: true });
-writeY4m(path.join(OUT, "ball.y4m"), true);
-writeY4m(path.join(OUT, "blank.y4m"), false);
-console.log("wrote ball.y4m and blank.y4m");
+writeY4m(path.join(OUT, "ball.y4m"), SECONDS, (t) => frame(...ballAt(t)));
+writeY4m(path.join(OUT, "blank.y4m"), SECONDS, () => frame(null, null));
+writeY4m(path.join(OUT, "drop.y4m"), 3, (t) => frame(...dropAt(t), DROP_R));
+console.log("wrote ball.y4m, blank.y4m and drop.y4m");
 
 /**
  * Playwright's ffmpeg is a minimal build: its only video input is an MJPEG

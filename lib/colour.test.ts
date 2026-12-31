@@ -7,6 +7,7 @@ import {
   matches,
   rgbToHsv,
   sampleHue,
+  trackBlob,
 } from "./colour";
 
 type Rgb = [number, number, number];
@@ -116,5 +117,36 @@ describe("sampleHue", () => {
 describe("hueToCss", () => {
   it("builds an hsl swatch", () => {
     expect(hueToCss(40)).toBe("hsl(40 90% 50%)");
+  });
+});
+
+describe("trackBlob", () => {
+  const disc = (cx: number, cy: number) => {
+    const ball = inDisc(cx, cy, 5);
+    return makeImage(120, 120, (x, y) => (ball(x, y) ? YELLOW : GREY));
+  };
+  const prev = findBlob(disc(60, 30), DEFAULT_TARGET)!;
+
+  it.each([0, 5, 10, 14, 18, 25, 60])(
+    "finds the whole object after it moves %s px (it is 10 px across)",
+    (move) => {
+      const b = trackBlob(disc(60, 30 + move), DEFAULT_TARGET, prev)!;
+      expect(b.cy).toBeCloseTo(30 + move, 6);
+      expect(b.count).toBe(prev.count);
+    },
+  );
+
+  it("ignores a second object well away from the first", () => {
+    const a = inDisc(60, 44, 5);
+    const other = inDisc(100, 100, 8);
+    const img = makeImage(120, 120, (x, y) => (a(x, y) || other(x, y) ? YELLOW : GREY));
+    const b = trackBlob(img, DEFAULT_TARGET, prev)!;
+    expect(b.cx).toBeCloseTo(60, 6);
+    expect(b.cy).toBeCloseTo(44, 6);
+  });
+
+  it("searches everywhere when nothing was tracked before, and reports a miss", () => {
+    expect(trackBlob(disc(20, 90), DEFAULT_TARGET, null)!.cy).toBeCloseTo(90, 6);
+    expect(trackBlob(makeImage(120, 120, () => GREY), DEFAULT_TARGET, prev)).toBeNull();
   });
 });
