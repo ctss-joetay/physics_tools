@@ -66,8 +66,8 @@ These constraints shaped the design and are worth knowing before adding tools:
 - **The frame rate is detected automatically** from the frames the browser
   presents (`requestVideoFrameCallback`, Safari 15.4+). Override it by hand if
   detection fails, or press Detect to retry.
-- **Enter a mass to unlock the energy graphs** — KE, GPE and total energy
-  against time, plus the same three columns in the table and exports. `g`
+- **Enter a mass to unlock the energy graphs** — KE, GPE and the sum of
+  the two against time, plus the same three columns in the table and exports. `g`
   is fixed at 10 m s⁻².
 - **Copy table data** puts the whole table on the clipboard tab-separated, so a
   paste into Google Sheets lands in individual cells with headings, no import
@@ -112,7 +112,7 @@ These constraints shaped the design and are worth knowing before adding tools:
 - Graphs are stacked full-width on one linked time axis: displacement,
   velocity, speed and acceleration, then, when a mass is entered, net force
   (`F = ma`, x and y) and the energy stores (kinetic, gravitational potential
-  and total overlaid on one axis). Everything except force and energy works
+  and the sum of the two, overlaid on one axis). Everything except force and energy works
   without a mass.
 - **Pinch with two fingers** on a graph to zoom (a sideways pinch stretches
   time only; up-and-down stretches values only), **drag** to scroll when
@@ -153,8 +153,8 @@ These constraints shaped the design and are worth knowing before adding tools:
   `lib/motion.ts`). It never affects the measured acceleration.
 - KE uses the full speed (both components); GPE is measured from the
   lowest position in the recording, so no energy is ever negative; the
-  displacement graph keeps its own origin. Total energy is the
-  useful teaching line — flat means KE and GPE are trading cleanly.
+  displacement graph keeps its own origin. The sum of the two
+  stores is the useful teaching line — flat means KE and GPE are trading cleanly.
 - Each mark's timestamp is captured into a local before the state update, not
   read inside the updater. React runs updaters during the render pass, by which
   point the auto-advance has already moved the video on — reading the clock

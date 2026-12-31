@@ -165,7 +165,7 @@ export default function MotionAnalysis({
       e: [
         { name: "Kinetic store", color: "var(--series-1)", points: energy.map((e) => ({ x: e.t, y: e.ke })) },
         { name: "Gravitational potential store", color: "var(--series-2)", points: energy.map((e) => ({ x: e.t, y: e.gpe })) },
-        { name: "Total", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
+        { name: "Sum of kinetic and gravitational stores", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
       ],
     }),
     [d, force, energy],
@@ -180,7 +180,7 @@ export default function MotionAnalysis({
       `speed / ${labels.v}`,
       `ax / ${labels.a}`,
       `ay / ${labels.a}`,
-      ...(dynamicsOn ? ["Fx / N", "Fy / N", "KE / J", "GPE / J", "total E / J"] : []),
+      ...(dynamicsOn ? ["Fx / N", "Fy / N", "KE / J", "GPE / J", "Sum of kinetic and gravitational stores / J"] : []),
     ],
     [labels.s, labels.v, labels.a, dynamicsOn],
   );
@@ -249,8 +249,8 @@ export default function MotionAnalysis({
             <p className="px-1 text-[14px] leading-relaxed text-[var(--text-muted)]">
               The gravitational potential store is measured from the lowest
               position in the recording, so it is zero there and never
-              negative. A flat total line
-              means the kinetic and gravitational stores are trading cleanly; a
+              negative. A flat line for the sum of the two
+              stores means they are trading cleanly; a
               drifting one usually means tracking scatter or a scale that is
               slightly off, which is worth discussing with students.
             </p>

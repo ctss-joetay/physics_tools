@@ -524,7 +524,7 @@ export default function LiveTracker() {
       e: [
         { name: "Kinetic store", color: "var(--series-1)", points: energy.map((e) => ({ x: e.t, y: e.ke })) },
         { name: "Gravitational potential store", color: "var(--series-2)", points: energy.map((e) => ({ x: e.t, y: e.gpe })) },
-        { name: "Total", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
+        { name: "Sum of kinetic and gravitational stores", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
       ],
     };
   }, [live, liveData, liveDynamics, massKg]);

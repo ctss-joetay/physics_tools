@@ -134,7 +134,7 @@ describe("csvHeaders", () => {
       "Fy / N",
       "KE / J",
       "GPE / J",
-      "total E / J",
+      "Sum of kinetic and gravitational stores / J",
     ]);
     expect(csvHeaders("a.u.", false)[1]).toBe("x / a.u.");
   });

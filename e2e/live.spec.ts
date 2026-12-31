@@ -239,6 +239,7 @@ test("with a mass, force and energy store graphs join the stack", async ({ page 
   await expectStackedGraphs(page, true);
   await expect(page.getByText("Kinetic store", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Gravitational potential store", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Sum of kinetic and gravitational stores", { exact: true }).first()).toBeVisible();
   await expect(page.locator('[data-testid="data-table"] thead')).toContainText("Fx / N");
   // g is fixed at 10 for the potential store: there is no box for it. GPE is
   // measured from the lowest position, so GPE = m·10·(y − lowest y), never

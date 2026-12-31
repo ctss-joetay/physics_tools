@@ -45,7 +45,7 @@ test("a dropped ball reads close to g, whatever the smoothing", async ({ page })
   await expect(banner(page)).toContainText("Done");
 
   await page.getByTestId("mass-input").fill("1");
-  await expect(page.locator('[data-testid="data-table"] thead')).toContainText("total E / J");
+  await expect(page.locator('[data-testid="data-table"] thead')).toContainText("Sum of kinetic and gravitational stores / J");
   const rows = await page
     .locator('[data-testid="data-table"] tbody tr')
     .evaluateAll((trs) =>

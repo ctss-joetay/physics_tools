@@ -106,7 +106,7 @@ export function csvHeaders(unit: Unit, energy: boolean): string[] {
     `ay / ${unit} s^-2`,
   ];
   return energy
-    ? [...base, "Fx / N", "Fy / N", "KE / J", "GPE / J", "total E / J"]
+    ? [...base, "Fx / N", "Fy / N", "KE / J", "GPE / J", "Sum of kinetic and gravitational stores / J"]
     : base;
 }
 
