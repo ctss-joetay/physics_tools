@@ -1,6 +1,6 @@
-import type { Question } from "./types";
+import type { Label, Question } from "./types";
 
-export type Option = { label: string; why: string | null };
+export type Option = { label: Label; why: string | null };
 export type RunQuestion = { question: Question; options: Option[] };
 
 function shuffle<T>(items: readonly T[], random: () => number): T[] {

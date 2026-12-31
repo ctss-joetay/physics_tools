@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import MathText from "@/components/MathText";
+import VectorDrawing from "@/components/VectorDrawing";
 import { newRun, type RunQuestion } from "@/lib/quizzes/run";
-import type { Question } from "@/lib/quizzes/types";
+import type { Label, Question } from "@/lib/quizzes/types";
 
 /** How long the green light shows before the next question. */
 const CELEBRATE_MS = 1400;
@@ -92,6 +93,7 @@ export default function QuizPlayer({ questions }: { questions: Question[] }) {
   }
 
   const { question, options } = run[index];
+  const drawn = options.some((o) => typeof o.label !== "string");
 
   const choose = (i: number) => {
     if (phase !== "asking") return;
@@ -124,12 +126,18 @@ export default function QuizPlayer({ questions }: { questions: Question[] }) {
 
       <div
         data-testid="question"
-        className={`flex items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] px-4 text-center text-2xl font-semibold sm:text-4xl ${
-          phase === "wrong" ? "min-h-20" : "min-h-40 sm:min-h-56"
-        }`}
+        className={`flex items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] px-4 text-center font-semibold ${
+          question.figure ? "py-3 text-lg sm:text-xl" : "text-2xl sm:text-4xl"
+        } ${phase === "wrong" ? "min-h-20" : "min-h-40 sm:min-h-56"}`}
       >
         <div>
           <MathText>{question.prompt}</MathText>
+          {question.figure && (
+            <VectorDrawing
+              diagram={question.figure}
+              className={`mx-auto ${phase === "wrong" ? "w-36" : "w-44 sm:w-72"}`}
+            />
+          )}
         </div>
       </div>
 
@@ -141,7 +149,9 @@ export default function QuizPlayer({ questions }: { questions: Question[] }) {
           onRetry={() => setPhase("asking")}
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div
+          className={`grid gap-3 ${drawn ? "grid-cols-2" : "sm:grid-cols-2"}`}
+        >
           {options.map((option, i) => {
             const tried = ruledOut.includes(i);
             return (
@@ -152,7 +162,11 @@ export default function QuizPlayer({ questions }: { questions: Question[] }) {
                 disabled={tried || phase !== "asking"}
                 onClick={() => choose(i)}
                 style={{ backgroundColor: TILES[i].colour }}
-                className={`flex min-h-16 items-center gap-4 rounded-xl px-4 py-3 text-left text-xl font-semibold text-white shadow-[inset_0_-4px_0_rgba(0,0,0,0.25)] transition active:translate-y-0.5 sm:min-h-28 sm:text-2xl ${
+                className={`flex min-h-16 rounded-xl text-left ${
+                  drawn
+                    ? "flex-col gap-2 p-2 pb-3 sm:flex-row sm:p-3 sm:pb-4"
+                    : "items-center gap-4 px-4 py-3"
+                } text-xl font-semibold text-white shadow-[inset_0_-4px_0_rgba(0,0,0,0.25)] transition active:translate-y-0.5 sm:min-h-28 sm:text-2xl ${
                   tried ? "opacity-30" : "hover:brightness-110"
                 }`}
               >
@@ -163,10 +177,10 @@ export default function QuizPlayer({ questions }: { questions: Question[] }) {
                 >
                   <path d={TILES[i].shape} />
                 </svg>
-                <span>
-                  <MathText>{option.label}</MathText>
-                </span>
-                {tried && <span className="ml-auto text-[14px]">Tried</span>}
+                <OptionLabel label={option.label} />
+                {tried && !drawn && (
+                  <span className="ml-auto text-[14px]">Tried</span>
+                )}
               </button>
             );
           })}
@@ -211,13 +225,28 @@ export default function QuizPlayer({ questions }: { questions: Question[] }) {
   );
 }
 
+function OptionLabel({ label }: { label: Label }) {
+  if (typeof label === "string") {
+    return (
+      <span>
+        <MathText>{label}</MathText>
+      </span>
+    );
+  }
+  return (
+    <span className="block w-full rounded-lg bg-[var(--surface-1)]">
+      <VectorDrawing diagram={label} className="w-full" />
+    </span>
+  );
+}
+
 function Explanation({
   label,
   why,
   approach,
   onRetry,
 }: {
-  label: string;
+  label: Label;
   why: string;
   approach: string;
   onRetry: () => void;
@@ -239,10 +268,19 @@ function Explanation({
       <p className="flex flex-wrap items-center gap-x-3 bg-[#c22f2f] px-5 py-3 text-lg font-semibold text-white">
         <span aria-hidden="true">✕</span>
         <span>
-          Not <MathText>{label}</MathText>
+          {typeof label === "string" ? (
+            <>
+              Not <MathText>{label}</MathText>
+            </>
+          ) : (
+            "Not this one"
+          )}
         </span>
       </p>
       <div className="space-y-5 p-5 text-[16px] leading-relaxed">
+        {typeof label !== "string" && (
+          <VectorDrawing diagram={label} className="mx-auto w-52 sm:w-72" />
+        )}
         <div className="space-y-1">
           <h2 className="font-semibold">Why this is wrong</h2>
           <div>

@@ -18,7 +18,7 @@ async function current(page: Page) {
       ),
     );
   const question = prefixes.find((q) => strip(q.prompt) === prompt)!;
-  return { question, right: labels.indexOf(strip(question.answer)) };
+  return { question, right: labels.indexOf(strip(question.answer as string)) };
 }
 
 test("play the prefixes quiz, with one wrong answer", async ({ page }) => {

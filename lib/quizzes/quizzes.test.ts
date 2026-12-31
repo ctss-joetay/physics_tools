@@ -6,6 +6,8 @@ import { QUIZZES } from "./index";
 import { splitMath } from "./math";
 import { newRun } from "./run";
 import { SIMPLE } from "./simple-conversions";
+import { VECTOR_PAIRS } from "./vector-addition";
+import { addsUp, type VectorDiagram } from "./vectors";
 
 const all = QUIZZES.flatMap((quiz) =>
   quiz.questions.map((q) => ({ name: `${quiz.slug}: ${q.id}`, q })),
@@ -14,10 +16,11 @@ const all = QUIZZES.flatMap((quiz) =>
 describe("every question", () => {
   it.each(all)("$name", ({ q }) => {
     const labels = [q.answer, ...q.wrong.map((w) => w.label)];
-    expect(new Set(labels).size).toBe(4);
+    expect(new Set(labels.map((l) => JSON.stringify(l))).size).toBe(4);
 
     const texts = [q.approach, ...q.wrong.map((w) => w.why)];
-    for (const t of [q.prompt, ...labels, ...texts]) {
+    const written = labels.filter((l) => typeof l === "string");
+    for (const t of [q.prompt, ...written, ...texts]) {
       expect(t).not.toBe("");
       for (const part of splitMath(t)) {
         if (part.kind === "text") expect(part.value).not.toMatch(/[$\\]/);
@@ -33,6 +36,7 @@ describe("every question", () => {
       expect(words.split(/\s+/).length).toBeLessThanOrEqual(12);
     }
     // The explanation teaches the approach; it must not hand over the answer.
+    if (typeof q.answer !== "string") return;
     const answer = q.answer.replaceAll("$", "");
     for (const t of texts) expect(t).not.toContain(answer);
   });
@@ -64,6 +68,23 @@ describe("conversions", () => {
     expect(numberTex("0.000025")).toBe("0.000\\,025");
     expect(quantityTex("2.5e-4", "m³")).toBe("2.5 \\times 10^{-4}\\ \\text{m}^3");
   });
+});
+
+describe("vector addition", () => {
+  const quiz = QUIZZES.find((q) => q.slug === "vector-addition")!;
+
+  it.each(quiz.questions.map((q, i) => ({ q, pair: VECTOR_PAIRS[i] })))(
+    "$q.id: only the marked diagram adds the two vectors",
+    ({ q, pair }) => {
+      const right = q.answer as VectorDiagram;
+      const wrong = q.wrong.map((w) => w.label as VectorDiagram);
+      expect(addsUp(right, pair.a, pair.b)).toBe(true);
+      for (const d of wrong) expect(addsUp(d, pair.a, pair.b)).toBe(false);
+      // The method alone must not give the answer away.
+      const methods = wrong.map((d) => d.dashed.length > 0);
+      expect(new Set(methods).size).toBe(2);
+    },
+  );
 });
 
 it("a run keeps every question and has one right option in each", () => {

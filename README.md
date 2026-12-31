@@ -183,6 +183,7 @@ every wrong option. To add one:
    `title`, `blurb` and `questions`. Each question has one answer, three wrong
    options that each say `why` they are wrong, and an `approach`. Text can hold
    LaTeX between `$…$`, or `$$…$$` for an equation on its own line.
+   Options can also be drawings, as in `vector-addition.ts`.
 2. Add the quiz to the list in `lib/quizzes/index.ts`. It then appears on the
    tab, at `/quick-recall/<slug>`.
 3. Run `npm test`. It checks that the LaTeX compiles and that no explanation
