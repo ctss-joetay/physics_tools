@@ -8,18 +8,21 @@ type Pair = {
   wrong: [keyof typeof MISTAKES, keyof typeof MISTAKES, keyof typeof MISTAKES];
 };
 
-/** a is drawn in blue and b in orange. */
+/**
+ * a is drawn in blue and b in orange. All four options use the same method,
+ * so a question never mixes parallelograms with head to tail triangles.
+ */
 export const VECTOR_PAIRS: Pair[] = [
-  { a: [4, 0], b: [0, 3], right: "aThenB", wrong: ["reversedTriangle", "otherDiagonal", "flipped"] },
-  { a: [4, 0], b: [2, 3], right: "parallelogram", wrong: ["otherDiagonal", "reversedTriangle", "tooShort"] },
-  { a: [0, 4], b: [3, 0], right: "bThenA", wrong: ["headToHead", "reversedParallelogram", "joinsHeads"] },
-  { a: [5, 0], b: [-2, 3], right: "parallelogram", wrong: ["reversedParallelogram", "flipped", "joinsHeads"] },
-  { a: [3, 3], b: [3, -2], right: "aThenB", wrong: ["reversedTriangle", "tooShort", "headToHead"] },
-  { a: [0, -4], b: [4, 0], right: "parallelogram", wrong: ["otherDiagonal", "headToHead", "reversedTriangle"] },
-  { a: [-4, 0], b: [-1, 3], right: "bThenA", wrong: ["flipped", "reversedParallelogram", "reversedTriangle"] },
-  { a: [4, 1], b: [-1, 3], right: "parallelogram", wrong: ["tooShort", "joinsHeads", "reversedTriangle"] },
-  { a: [-3, 3], b: [4, 1], right: "aThenB", wrong: ["reversedTriangle", "otherDiagonal", "flipped"] },
-  { a: [-4, -1], b: [1, -3], right: "parallelogram", wrong: ["otherDiagonal", "reversedParallelogram", "headToHead"] },
+  { a: [4, 0], b: [0, 3], right: "aThenB", wrong: ["reversedTriangle", "joinsHeads", "flipped"] },
+  { a: [4, 0], b: [2, 3], right: "parallelogram", wrong: ["otherDiagonal", "reversedParallelogram", "tooShort"] },
+  { a: [0, 4], b: [3, 0], right: "bThenA", wrong: ["headToHead", "reversedTriangle", "joinsHeads"] },
+  { a: [5, 0], b: [-2, 3], right: "parallelogram", wrong: ["reversedParallelogram", "otherDiagonalBack", "tooLong"] },
+  { a: [3, 3], b: [3, -2], right: "aThenB", wrong: ["reversedTriangle", "flipped", "headToHead"] },
+  { a: [0, -4], b: [4, 0], right: "parallelogram", wrong: ["otherDiagonal", "tooShort", "tooLong"] },
+  { a: [-4, 0], b: [-1, 3], right: "bThenA", wrong: ["flipped", "headToHead", "joinsHeads"] },
+  { a: [4, 1], b: [-1, 3], right: "parallelogram", wrong: ["tooShort", "otherDiagonalBack", "reversedParallelogram"] },
+  { a: [-3, 3], b: [4, 1], right: "aThenB", wrong: ["reversedTriangle", "joinsHeads", "headToHead"] },
+  { a: [-4, -1], b: [1, -3], right: "parallelogram", wrong: ["otherDiagonal", "reversedParallelogram", "tooLong"] },
 ];
 
 const APPROACH = {

@@ -18,6 +18,7 @@ type Drawing = Omit<VectorDiagram, "span">;
 const O: Vec = [0, 0];
 export const add = (p: Vec, q: Vec): Vec => [p[0] + q[0], p[1] + q[1]];
 export const minus = (p: Vec, q: Vec): Vec => [p[0] - q[0], p[1] - q[1]];
+const scale = (p: Vec, k: number): Vec => [p[0] * k, p[1] * k];
 const same = (p: Vec, q: Vec) =>
   Math.hypot(...minus(p, q)) < 1e-9;
 
@@ -134,16 +135,29 @@ export const MISTAKES = {
     }),
     why: "These vectors meet head to head, not head to tail.",
   },
+  otherDiagonalBack: {
+    draw: (a, b) => ({
+      alt: "Parallelogram, with the resultant from one head to the other head",
+      arrows: [...tails(a, b), resultant(b, a)],
+      dashed: farSides(a, b),
+    }),
+    why: "That is the wrong diagonal. It joins the two heads.",
+  },
   tooShort: {
-    draw: (a, b) => {
-      const [x, y] = add(a, b);
-      return {
-        alt: "Parallelogram, with a resultant that stops before the opposite corner",
-        arrows: [...tails(a, b), resultant(O, [x * 0.6, y * 0.6])],
-        dashed: farSides(a, b),
-      };
-    },
+    draw: (a, b) => ({
+      alt: "Parallelogram, with a resultant that stops before the opposite corner",
+      arrows: [...tails(a, b), resultant(O, scale(add(a, b), 0.6))],
+      dashed: farSides(a, b),
+    }),
     why: "The resultant is too short. It must reach the opposite corner.",
+  },
+  tooLong: {
+    draw: (a, b) => ({
+      alt: "Parallelogram, with a resultant that goes past the opposite corner",
+      arrows: [...tails(a, b), resultant(O, scale(add(a, b), 1.35))],
+      dashed: farSides(a, b),
+    }),
+    why: "The resultant is too long. It must stop at the opposite corner.",
   },
 } satisfies Record<string, Mistake>;
 

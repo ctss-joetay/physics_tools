@@ -80,9 +80,11 @@ describe("vector addition", () => {
       const wrong = q.wrong.map((w) => w.label as VectorDiagram);
       expect(addsUp(right, pair.a, pair.b)).toBe(true);
       for (const d of wrong) expect(addsUp(d, pair.a, pair.b)).toBe(false);
-      // The method alone must not give the answer away.
-      const methods = wrong.map((d) => d.dashed.length > 0);
-      expect(new Set(methods).size).toBe(2);
+      // All four options use the same method: only parallelograms have dashes.
+      const isParallelogram = (d: VectorDiagram) => d.dashed.length > 0;
+      for (const d of wrong) {
+        expect(isParallelogram(d)).toBe(isParallelogram(right));
+      }
     },
   );
 });
