@@ -2,11 +2,12 @@ import type { Question, Quiz } from "./types";
 
 const r = String.raw;
 
-const LADDER = r`$$\text{n} \;\to\; \mu \;\to\; \text{m} \;\to\; \textbf{base} \;\to\; \text{k} \;\to\; \text{M} \;\to\; \text{G} \;\to\; \text{T}$$`;
+/** Each arrow shows its power of ten, because centi and deci are not 3 apart. */
+const LADDER = r`$$\footnotesize \text{n}\mkern2mu{\overset{3}{\to}}\mkern2mu \mu\mkern2mu{\overset{3}{\to}}\mkern2mu \text{m}\mkern2mu{\overset{1}{\to}}\mkern2mu \text{c}\mkern2mu{\overset{1}{\to}}\mkern2mu \text{d}\mkern2mu{\overset{1}{\to}}\mkern2mu \textbf{base}\mkern2mu{\overset{3}{\to}}\mkern2mu \text{k}\mkern2mu{\overset{3}{\to}}\mkern2mu \text{M}\mkern2mu{\overset{3}{\to}}\mkern2mu \text{G}\mkern2mu{\overset{3}{\to}}\mkern2mu \text{T}$$`;
 
-const TO_FACTOR = r`Each step right is $\times 10^{3}$. Count from the base unit.${LADDER}`;
+const TO_FACTOR = r`Start at base. Add the powers. Left is negative.${LADDER}`;
 
-const TO_PREFIX = r`Each step is 3 powers. Negative goes left, positive goes right.${LADDER}`;
+const TO_PREFIX = r`Start at base. Count the powers. Negative goes left.${LADDER}`;
 
 /** Prefix → factor, then factor → prefix, for one row of the table. */
 function pair(
