@@ -2,12 +2,10 @@ import type { Question, Quiz } from "./types";
 
 const r = String.raw;
 
-/** Each arrow shows its power of ten, because centi and deci are not 3 apart. */
-const LADDER = r`$$\footnotesize \text{n}\mkern1mu{\overset{3}{\to}}\mkern1mu \mu\mkern1mu{\overset{3}{\to}}\mkern1mu \text{m}\mkern1mu{\overset{1}{\to}}\mkern1mu \text{c}\mkern1mu{\overset{1}{\to}}\mkern1mu \text{d}\mkern1mu{\overset{1}{\to}}\mkern1mu \textbf{base}\mkern1mu{\overset{3}{\to}}\mkern1mu \text{k}\mkern1mu{\overset{3}{\to}}\mkern1mu \text{M}\mkern1mu{\overset{3}{\to}}\mkern1mu \text{G}\mkern1mu{\overset{3}{\to}}\mkern1mu \text{T}$$`;
+const LADDER = r`$$\footnotesize \text{n} \mkern1mu{\to}\mkern1mu \mu \mkern1mu{\to}\mkern1mu \text{m} \mkern1mu{\to}\mkern1mu \text{c} \mkern1mu{\to}\mkern1mu \text{d} \mkern1mu{\to}\mkern1mu \textbf{base} \mkern1mu{\to}\mkern1mu \text{k} \mkern1mu{\to}\mkern1mu \text{M} \mkern1mu{\to}\mkern1mu \text{G} \mkern1mu{\to}\mkern1mu \text{T}$$`;
 
-const TO_FACTOR = r`Start at base. Add the powers. Left is negative.${LADDER}`;
-
-const TO_PREFIX = r`Start at base. Count the powers. Negative goes left.${LADDER}`;
+/** Works both ways: prefix to factor, and factor to prefix. */
+const STEPS = r`Left is negative. Steps are 3 powers (1 beside c and d).${LADDER}`;
 
 /** Prefix → factor, then factor → prefix, for one row of the table. */
 function pair(
@@ -15,7 +13,7 @@ function pair(
   power: number,
   toFactor: [number, string][],
   toPrefix: [string, string][],
-  approach: [string, string] = [TO_FACTOR, TO_PREFIX],
+  approach: [string, string] = [STEPS, STEPS],
 ): Question[] {
   const factor = (n: number) => `$10^{${n}}$`;
   const wrong = (rows: [string, string][]) => {
@@ -120,7 +118,7 @@ export const prefixes: Quiz = {
       ],
       [
         r`How many metres are in 1 km? Count the zeros.`,
-        TO_PREFIX,
+        STEPS,
       ],
     ),
     ...pair(

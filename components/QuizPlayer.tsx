@@ -8,7 +8,7 @@ import { newRun, type RunQuestion } from "@/lib/quizzes/run";
 import type { Label, Question } from "@/lib/quizzes/types";
 
 /** How long the green light shows before the next question. */
-const CELEBRATE_MS = 1400;
+const CELEBRATE_MS = 700;
 /** How long the explanation must stay up before another try. */
 const READ_SECONDS = 5;
 
@@ -24,7 +24,7 @@ const TILES = [
 
 const CONFETTI = Array.from({ length: 36 }, (_, i) => ({
   left: `${(i * 37) % 100}%`,
-  delay: `${(i * 53) % 400}ms`,
+  delay: `${(i * 53) % 200}ms`,
   colour: ["#ffffff", "#ffd23f", "#ff6b8b", "#7cc4ff"][i % 4],
 }));
 
