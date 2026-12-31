@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   csvHeaders,
   derive,
+  energies,
   scaleFromCalibration,
   unitLabels,
   type Sample,
@@ -76,6 +77,32 @@ describe("derive with the local fit", () => {
     };
     expect(rms("difference")).toBeGreaterThan(1.5);
     expect(rms("local-fit")).toBeLessThan(0.7);
+  });
+});
+
+describe("energies", () => {
+  // Dropped from rest at the origin: every position after the first is negative.
+  const drop: Sample[] = Array.from({ length: 31 }, (_, i) => {
+    const t = i / 60;
+    return { t, x: 0, y: -5 * t * t };
+  });
+
+  it("measures GPE from the lowest position, so a falling object has none below zero", () => {
+    const e = energies(drop, derive(drop, "local-fit").speedPts, 2);
+    expect(Math.min(...e.map((p) => p.gpe))).toBe(0);
+    expect(e[30].gpe).toBe(0);
+    expect(e[0].gpe).toBeCloseTo(2 * 10 * 1.25, 9); // it falls 1.25 m
+    // At a = g the total is the same all the way down.
+    for (const p of e) expect(p.total).toBeCloseTo(25, 6);
+  });
+
+  it("does not depend on where the origin is, and leaves the positions alone", () => {
+    const moved = drop.map((s) => ({ ...s, y: s.y + 7 }));
+    const before = JSON.stringify(moved);
+    const a = energies(drop, derive(drop).speedPts, 2);
+    const b = energies(moved, derive(moved).speedPts, 2);
+    a.forEach((p, i) => expect(b[i].gpe).toBeCloseTo(p.gpe, 9));
+    expect(JSON.stringify(moved)).toBe(before);
   });
 });
 

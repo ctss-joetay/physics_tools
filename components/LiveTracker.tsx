@@ -24,7 +24,7 @@ import {
   SMOOTHING,
   type RawSample,
 } from "@/lib/live";
-import { derive, G, type Sample } from "@/lib/motion";
+import { derive, energies, G, type Sample } from "@/lib/motion";
 import type { Range } from "@/lib/view";
 
 type Phase = "off" | "preview" | "recording" | "done";
@@ -497,12 +497,9 @@ export default function LiveTracker() {
     const speed = lag(live.speedPts, hold);
     const ax = lag(live.axPts, hold);
     const ay = lag(live.ayPts, hold);
+    // Measured from the lowest point so far, so nothing is ever negative.
     const energy = liveDynamics
-      ? speed.map((p, i) => {
-          const ke = 0.5 * massKg * p.s * p.s;
-          const gpe = massKg * G * live.yPts[i].s;
-          return { t: p.t, ke, gpe, total: ke + gpe };
-        })
+      ? energies(liveData, live.speedPts, massKg).slice(0, speed.length)
       : [];
     return {
       s: [
@@ -530,7 +527,7 @@ export default function LiveTracker() {
         { name: "Total", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
       ],
     };
-  }, [live, liveDynamics, massKg]);
+  }, [live, liveData, liveDynamics, massKg]);
   const liveDomain = useMemo<Range | undefined>(
     () =>
       liveData.length ? [liveData[0].t, liveData[liveData.length - 1].t] : undefined,

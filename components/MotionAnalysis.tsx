@@ -7,7 +7,7 @@ import { copyText, downloadCsv, toCsv, toTsv } from "@/lib/csv";
 import {
   csvHeaders,
   derive,
-  G,
+  energies,
   unitLabels,
   type GradientMethod,
   type Sample,
@@ -92,22 +92,10 @@ export default function MotionAnalysis({
     }));
   }, [d.axPts, d.ayPts, massKg, dynamicsOn]);
 
-  /**
-   * Energy stores at each tracked point. KE uses the full speed; GPE is
-   * measured from whatever the student chose as the origin, so total energy
-   * is only conserved to within the accuracy of their data — which is the
-   * interesting part.
-   */
-  const energy = useMemo(() => {
-    if (!dynamicsOn) return [];
-    const m = massKg as number;
-    return data.map((s, i) => {
-      const v = d.speedPts[i]?.s ?? 0;
-      const ke = 0.5 * m * v * v;
-      const gpe = m * G * s.y;
-      return { t: s.t, ke, gpe, total: ke + gpe };
-    });
-  }, [data, d.speedPts, massKg, dynamicsOn]);
+  const energy = useMemo(
+    () => (dynamicsOn ? energies(data, d.speedPts, massKg as number) : []),
+    [data, d.speedPts, massKg, dynamicsOn],
+  );
 
   const headers = useMemo(() => csvHeaders(unit, dynamicsOn), [unit, dynamicsOn]);
 
@@ -259,8 +247,9 @@ export default function MotionAnalysis({
               series={series.e}
             />
             <p className="px-1 text-[14px] leading-relaxed text-[var(--text-muted)]">
-              The gravitational potential store is measured from the origin, so
-              only <em>changes</em> in it are meaningful. A flat total line
+              The gravitational potential store is measured from the lowest
+              position in the recording, so it is zero there and never
+              negative. A flat total line
               means the kinetic and gravitational stores are trading cleanly; a
               drifting one usually means tracking scatter or a scale that is
               slightly off, which is worth discussing with students.

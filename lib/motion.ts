@@ -71,6 +71,24 @@ export function derive(
   };
 }
 
+export type Energy = { t: number; ke: number; gpe: number; total: number };
+
+/**
+ * Energy stores at each point, in joules. KE uses the full speed. GPE is
+ * measured from the lowest position in the run, not from the graphs' origin,
+ * so that nothing that falls ends up with a negative energy. The positions
+ * themselves are left alone.
+ */
+export function energies(data: Sample[], speedPts: Pt[], massKg: number): Energy[] {
+  const lowest = data.reduce((low, s) => Math.min(low, s.y), Infinity);
+  return data.map((s, i) => {
+    const v = speedPts[i]?.s ?? 0;
+    const ke = 0.5 * massKg * v * v;
+    const gpe = massKg * G * (s.y - lowest);
+    return { t: s.t, ke, gpe, total: ke + gpe };
+  });
+}
+
 export function unitLabels(unit: Unit): { s: string; v: string; a: string } {
   return { s: unit, v: `${unit} s⁻¹`, a: `${unit} s⁻²` };
 }

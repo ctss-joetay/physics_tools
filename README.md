@@ -147,8 +147,9 @@ These constraints shaped the design and are worth knowing before adding tools:
   more than 0.2 s where the object was lost.
 - Potential energy uses a fixed `g` of 10 m s⁻² in both trackers (`G` in
   `lib/motion.ts`). It never affects the measured acceleration.
-- KE uses the full speed (both components); GPE is measured from the origin the
-  student chose, so only *changes* in it are meaningful. Total energy is the
+- KE uses the full speed (both components); GPE is measured from the
+  lowest position in the recording, so no energy is ever negative; the
+  displacement graph keeps its own origin. Total energy is the
   useful teaching line — flat means KE and GPE are trading cleanly.
 - Each mark's timestamp is captured into a local before the state update, not
   read inside the updater. React runs updaters during the render pass, by which
