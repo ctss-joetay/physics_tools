@@ -174,6 +174,21 @@ lib/
 e2e/                  Playwright clickthroughs and synthetic video fixtures
 ```
 
+## Quick recall quizzes
+
+The Quick recall tab holds multiple-choice quizzes, with an explanation for
+every wrong option. To add one:
+
+1. Copy a file in `lib/quizzes/`, such as `prefixes.ts`, and change its `slug`,
+   `title`, `blurb` and `questions`. Each question has one answer, three wrong
+   options that each say `why` they are wrong, and an `approach`. Text can hold
+   LaTeX between `$…$`, or `$$…$$` for an equation on its own line.
+2. Add the quiz to the list in `lib/quizzes/index.ts`. It then appears on the
+   tab, at `/quick-recall/<slug>`.
+3. Run `npm test`. It checks that the LaTeX compiles and that no explanation
+   gives the answer away. For conversions written with `conversionQuestion`, it
+   also works out the answer and checks that only the marked option is right.
+
 ## Testing
 
 ```bash
