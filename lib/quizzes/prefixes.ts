@@ -3,7 +3,7 @@ import type { Question, Quiz } from "./types";
 const r = String.raw;
 
 /** Each arrow shows its power of ten, because centi and deci are not 3 apart. */
-const LADDER = r`$$\footnotesize \text{n}\mkern2mu{\overset{3}{\to}}\mkern2mu \mu\mkern2mu{\overset{3}{\to}}\mkern2mu \text{m}\mkern2mu{\overset{1}{\to}}\mkern2mu \text{c}\mkern2mu{\overset{1}{\to}}\mkern2mu \text{d}\mkern2mu{\overset{1}{\to}}\mkern2mu \textbf{base}\mkern2mu{\overset{3}{\to}}\mkern2mu \text{k}\mkern2mu{\overset{3}{\to}}\mkern2mu \text{M}\mkern2mu{\overset{3}{\to}}\mkern2mu \text{G}\mkern2mu{\overset{3}{\to}}\mkern2mu \text{T}$$`;
+const LADDER = r`$$\footnotesize \text{n}\mkern1mu{\overset{3}{\to}}\mkern1mu \mu\mkern1mu{\overset{3}{\to}}\mkern1mu \text{m}\mkern1mu{\overset{1}{\to}}\mkern1mu \text{c}\mkern1mu{\overset{1}{\to}}\mkern1mu \text{d}\mkern1mu{\overset{1}{\to}}\mkern1mu \textbf{base}\mkern1mu{\overset{3}{\to}}\mkern1mu \text{k}\mkern1mu{\overset{3}{\to}}\mkern1mu \text{M}\mkern1mu{\overset{3}{\to}}\mkern1mu \text{G}\mkern1mu{\overset{3}{\to}}\mkern1mu \text{T}$$`;
 
 const TO_FACTOR = r`Start at base. Add the powers. Left is negative.${LADDER}`;
 
