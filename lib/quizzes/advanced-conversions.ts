@@ -205,6 +205,6 @@ export const ADVANCED: Conversion[] = [
 export const advancedConversions: Quiz = {
   slug: "advanced-conversions",
   title: "Advanced conversions",
-  blurb: "Area, volume, speed, density and more, and from one prefix to another.",
+  blurb: "Area, volume, speed, density and mixed prefixes.",
   questions: ADVANCED.map(conversionQuestion),
 };

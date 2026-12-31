@@ -254,8 +254,7 @@ export default function MotionAnalysis({
           </div>
         </div>
         <p className="mb-3 text-[14px] text-[var(--text-muted)]">
-          Copy, then paste straight into Google Sheets — headings and values
-          land in their own cells.
+          You can paste the copied table into Google Sheets.
         </p>
         <DataTable headers={tableHeaders} rows={tableRows} />
       </div>

@@ -84,7 +84,7 @@ export default function DefinitionRevision() {
             {syllabus.code} chapters
           </h1>
           <p className="text-[14px] text-[var(--text-secondary)]">
-            Tap the chapters you want to revise.
+            Select your chapters.
           </p>
         </div>
         <button

@@ -391,10 +391,10 @@ export default function VideoTracker() {
   // --------------------------------------------------------------- render
 
   const instruction: Record<TapMode, string> = {
-    calA: "Tap one end of an object of known length in the frame.",
-    calB: "Now tap the other end.",
-    origin: "Tap where you want the origin (0, 0) to be.",
-    track: "Tap the moving object. The video advances a frame automatically.",
+    calA: "Tap one end of an object of known length.",
+    calB: "Tap the other end.",
+    origin: "Tap the position of the origin (0, 0).",
+    track: "Tap the moving object. The next frame then appears.",
   };
 
   const likelyHevc =
@@ -412,16 +412,13 @@ export default function VideoTracker() {
       {!videoUrl && (
         <StepBanner
           step="Start"
-          instruction="Record a clip with the camera or choose one from your files."
+          instruction="Record a clip or choose a video."
         />
       )}
       {!videoUrl && (
         <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-8 text-center">
-          <h2 className="text-[15px] font-medium">Start with a video</h2>
-          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[var(--text-secondary)]">
-            Film the motion side-on, with the camera still and an object of
-            known length in shot for the scale. Slow motion gives far better
-            results for anything fast.
+          <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[var(--text-secondary)]">
+            Keep the camera still. Film from the side. Include an object of known length. Use slow motion for fast objects.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <label className="cursor-pointer rounded-lg bg-[var(--series-1)] px-4 py-2.5 text-[14px] font-medium text-white">
@@ -452,7 +449,7 @@ export default function VideoTracker() {
           <StepBanner
             step={tapMode === "track" ? "Tracking" : "Setting up"}
             instruction={instruction[tapMode]}
-            hint="Pinch with two fingers to zoom, slide both to pan."
+            hint="Pinch to zoom. Slide two fingers to pan."
           />
 
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-3">
@@ -558,7 +555,7 @@ export default function VideoTracker() {
               {loadState === "loading" && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60 p-6 text-center text-[13px] text-white">
                   {slowLoad
-                    ? "Still decoding… if this stays black, the format may not be supported here."
+                    ? "Still loading… This video format may not work here."
                     : "Loading video…"}
                 </div>
               )}
@@ -567,21 +564,19 @@ export default function VideoTracker() {
                 <div className="absolute inset-0 flex items-center justify-center bg-black/85 p-6 text-center text-[13px] leading-relaxed text-white">
                   <div className="max-w-sm space-y-2">
                     <p className="font-medium">
-                      This browser can&apos;t decode that video.
+                      This browser cannot play this video.
                     </p>
                     {likelyHevc ? (
                       <p className="text-white/75">
-                        {fileMeta?.name} looks like an iPhone or iPad clip in
-                        HEVC. Safari plays HEVC; Chrome and Firefox often
-                        can&apos;t. Open this page in Safari, or set{" "}
+                        Open this page in Safari. Or set{" "}
                         <span className="whitespace-nowrap">
                           Settings → Camera → Formats → Most Compatible
                         </span>{" "}
-                        and re-record.
+                        and record again.
                       </p>
                     ) : (
                       <p className="text-white/75">
-                        Try an MP4 (H.264) clip, or open this page in Safari.
+                        Use an MP4 (H.264) clip. Or open this page in Safari.
                       </p>
                     )}
                   </div>
@@ -694,7 +689,7 @@ export default function VideoTracker() {
               <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
                 {scale?.unit === "a.u."
                   ? "Blank → arbitrary units (1 a.u. = the calibration line)"
-                  : "Real length of the calibration line. Leave blank for arbitrary units."}
+                  : "Length of the calibration line"}
               </span>
             </label>
 
@@ -739,10 +734,10 @@ export default function VideoTracker() {
                 {fpsStatus === "detecting"
                   ? "Measuring from the video…"
                   : fpsStatus === "detected"
-                    ? "Detected from the video. Only sets the step size."
+                    ? "Detected. Sets the frame step only"
                     : fpsStatus === "failed"
-                      ? "Couldn't detect — set it by hand."
-                      : "Only sets the step size — timings come from the video clock"}
+                      ? "Not detected. Enter the frame rate"
+                      : "Sets the frame step only"}
               </span>
             </div>
 
@@ -762,7 +757,7 @@ export default function VideoTracker() {
                 ))}
               </select>
               <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
-                Set this if the clip plays back slowed down
+                For clips that play in slow motion
               </span>
             </label>
 
@@ -779,7 +774,7 @@ export default function VideoTracker() {
                 className="tabular mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
               />
               <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
-                Enter a mass to unlock the force and energy graphs (g = {G} m s⁻²)
+                For force and energy graphs (g = {G} m s⁻²)
               </span>
             </label>
           </div>
@@ -789,7 +784,7 @@ export default function VideoTracker() {
             massKg={Number.isFinite(massKg) && massKg > 0 ? massKg : undefined}
             unit={scale?.unit ?? "m"}
             csvFilename="kinematics-data.csv"
-            auNote="No real length was given, so distances are in arbitrary units (1 a.u. = the calibration line)."
+            auNote="a.u. = arbitrary units (1 a.u. = the calibration line)"
           />
         </>
       )}
