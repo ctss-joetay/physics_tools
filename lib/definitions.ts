@@ -1,8 +1,8 @@
 /**
  * Terms and definitions for the definition revision flashcards, one list per
  * syllabus, in the order of the department's definition lists (chapter, key
- * term and "Definition 1" columns). Only spelling slips were corrected; the
- * wording is the department's. A chapter with no terms in the list is left out.
+ * term and "Definition 1" columns). Spelling slips were corrected, and a few
+ * definitions reworded at the department's request. A chapter with no terms in the list is left out.
  */
 export type Card = { term: string; definition: string };
 export type Chapter = { name: string; cards: Card[] };
@@ -86,7 +86,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Terminal velocity",
             definition:
-              "maximum velocity possible when resistive forces acting on an object balanced out the driving forces",
+              "the constant velocity reached when the resistive forces acting on an object balance the driving forces",
           },
         ],
       },
@@ -121,7 +121,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Newton's first law",
             definition:
-              "objects stationary remains stationary unless acted upon by a resultant external force. objects in motion stays in motion with constant velocity unless acted upon by a resultant external force",
+              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion unless acted upon by a resultant external force.",
           },
           {
             term: "Newton's second law",
@@ -216,7 +216,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "J",
             definition:
-              "1J of work is done on an object when 1N of force is applied on it for a distance of 1m",
+              "1J of work is done on an object when 1N of force is applied on it for a distance of 1m in the direction of the force",
           },
           {
             term: "W",
@@ -246,7 +246,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Thermal equilibrium",
             definition:
-              "thermal equilibrium between objects is achieved when the temperature of the objects are equal. When there is thermal equilibrium, there is no net energy transfer between the objects.",
+              "thermal equilibrium between objects is achieved when the temperatures of the objects are equal. When there is thermal equilibrium, there is no net energy transfer between the objects.",
           },
           {
             term: "Radiation",
@@ -396,7 +396,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Total internal reflection",
             definition:
-              "when light moves from a medium of higher refractive index to lower refractive index, the angle of incidence is greater than the critical angle, results in the light ray being reflected back into the medium of higher refractive index",
+              "when light moves from a medium of higher refractive index to lower refractive index and the angle of incidence is greater than the critical angle, the light ray is reflected back into the medium of higher refractive index",
           },
           {
             term: "Focal point",
@@ -441,7 +441,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "V",
             definition:
-              "1V is the potential difference when 1 J of work is done to push 1 unit charge across a component in a circuit",
+              "1V is the potential difference when 1 J of work is done to push 1 coulomb of charge across a component in a circuit",
           },
           {
             term: "Electromotive force",
@@ -491,7 +491,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Magnetic Flux",
             definition:
-              "Magnetic field in a given area",
+              "the total magnetic field passing through a given area",
           },
           {
             term: "Transformer",
@@ -617,7 +617,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Terminal velocity",
             definition:
-              "maximum velocity possible when resistive forces acting on an object balanced out the driving forces",
+              "the constant velocity reached when the resistive forces acting on an object balance the driving forces",
           },
         ],
       },
@@ -652,7 +652,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Newton's first law",
             definition:
-              "stationary objects remain stationary unless acted upon by a resultant external force. objects in motion stays in motion with constant velocity unless acted upon by a resultant external force",
+              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion unless acted upon by a resultant external force.",
           },
           {
             term: "Newton's second law",
@@ -737,7 +737,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "J",
             definition:
-              "1J of work is done on an object when 1N of force is applied on it for a distance of 1m",
+              "1J of work is done on an object when 1N of force is applied on it for a distance of 1m in the direction of the force",
           },
           {
             term: "W",
@@ -772,7 +772,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Thermal equilibrium",
             definition:
-              "thermal equilibrium between objects is achieved when the temperature of the objects are equal. When there is thermal equilibrium, there is no net energy transfer between the objects.",
+              "thermal equilibrium between objects is achieved when the temperatures of the objects are equal. When there is thermal equilibrium, there is no net energy transfer between the objects.",
           },
           {
             term: "Radiation",
@@ -912,7 +912,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "V",
             definition:
-              "1V is the potential difference when 1 J of work is done to push 1 unit charge across a component in a circuit",
+              "1V is the potential difference when 1 J of work is done to push 1 coulomb of charge across a component in a circuit",
           },
           {
             term: "Electromotive force",
@@ -1093,7 +1093,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Newton's first law",
             definition:
-              "objects stationary remains stationary unless acted upon by a resultant external force. objects in motion stays in motion with constant velocity unless acted upon by a resultant external force",
+              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion unless acted upon by a resultant external force.",
           },
           {
             term: "Newton's second law",
@@ -1133,7 +1133,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "J",
             definition:
-              "1J of work is done on an object when 1N of force is applied on it for a distance of 1m",
+              "1J of work is done on an object when 1N of force is applied on it for a distance of 1m in the direction of the force",
           },
           {
             term: "W",
@@ -1163,7 +1163,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Thermal equilibrium",
             definition:
-              "thermal equilibrium between objects is achieved when the temperature of the objects are equal. When there is thermal equilibrium, there is no net energy transfer between the objects.",
+              "thermal equilibrium between objects is achieved when the temperatures of the objects are equal. When there is thermal equilibrium, there is no net energy transfer between the objects.",
           },
           {
             term: "Radiation",
@@ -1268,7 +1268,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "V",
             definition:
-              "1V is the potential difference when 1 J of work is done to push 1 unit charge across a component in a circuit",
+              "1V is the potential difference when 1 J of work is done to push 1 coulomb of charge across a component in a circuit",
           },
           {
             term: "Electromotive force",
