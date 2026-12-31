@@ -11,25 +11,25 @@ const TOOLS: Tool[] = [
     href: "/quick-recall",
     name: "Quick recall",
     blurb:
-      "Multiple-choice quizzes on prefixes, unit conversions and vectors. A wrong answer explains the mistake before you try again.",
+      "Quizzes on prefixes, unit conversions and vectors.",
   },
   {
     href: "/kinematics",
     name: "Kinematics video tracker",
     blurb:
-      "Film a moving object, tap it frame by frame, and get displacement–time and velocity–time and acceleration–time graphs.",
+      "Film a moving object. Tap it in each frame to get motion graphs.",
   },
   {
     href: "/definitions",
     name: "Definition revision",
     blurb:
-      "Flashcards for the K323, K326 and K223 syllabuses. Pick your chapters, tap a card to see the definition, and swipe.",
+      "Flashcards for K323, K326 and K223.",
   },
   {
     href: "/live",
     name: "Live motion tracker",
     blurb:
-      "Point the camera at a yellow or orange ball and watch displacement–time and velocity–time graphs draw themselves. Best for carts, pendulums and rolling balls.",
+      "Track a bright ball with the camera and see live motion graphs.",
   },
 ];
 

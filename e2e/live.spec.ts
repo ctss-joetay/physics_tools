@@ -193,7 +193,7 @@ test("a student selects the colour to track, and presses the button again to cha
   // The grey background is not a colour: say so and keep waiting.
   const box = (await surface.boundingBox())!;
   await surface.click({ position: { x: box.width - 10, y: box.height - 10 } });
-  await expect(page.getByText("isn't a bright enough colour")).toBeVisible();
+  await expect(page.getByText("This colour is not bright enough")).toBeVisible();
   await expect(page.getByTestId("pick-prompt")).toBeVisible();
 
   // A tap on the ball selects its colour (about 47°) and the ring locks on.

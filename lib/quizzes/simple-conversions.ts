@@ -174,6 +174,6 @@ export const SIMPLE: Conversion[] = [
 export const simpleConversions: Quiz = {
   slug: "simple-conversions",
   title: "Simple conversions",
-  blurb: "Change to and from the base unit, such as mg to g, from nano to tera.",
+  blurb: "Convert to and from base units.",
   questions: SIMPLE.map(conversionQuestion),
 };

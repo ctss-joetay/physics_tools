@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Physics Tools",
   description:
-    "Browser-based instruments for physics practical work — real-time data collection on a tablet, no app install.",
+    "Tools for physics practicals and revision.",
 };
 
 export const viewport: Viewport = {

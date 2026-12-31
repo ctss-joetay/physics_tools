@@ -42,7 +42,7 @@ function pair(
 export const prefixes: Quiz = {
   slug: "prefixes",
   title: "Physics prefixes",
-  blurb: "Nano to tera: match each prefix and symbol to its factor, both ways.",
+  blurb: "Match prefixes to factors, nano to tera.",
   questions: [
     ...pair(
       "nano (n)",

@@ -55,16 +55,16 @@ const cutoffFor = (smoothing: number) =>
 
 function cameraError(err: unknown): string {
   if (typeof window !== "undefined" && !window.isSecureContext) {
-    return "Camera access needs HTTPS. Open this page from a secure (https://) address.";
+    return "The camera needs a secure page. Open the https:// address.";
   }
   const name = (err as { name?: string })?.name;
   if (name === "NotAllowedError" || name === "SecurityError") {
-    return "Camera permission was denied — allow it in Settings → Safari → Camera, then press Retry.";
+    return "Camera access is off. Allow it in Settings → Safari → Camera. Then press Retry.";
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return "No camera was found on this device.";
+    return "No camera found.";
   }
-  return "The camera could not be started. Close other apps using it and press Retry.";
+  return "The camera did not start. Close other apps that use it. Then press Retry.";
 }
 
 function CogIcon() {
@@ -370,7 +370,7 @@ export default function LiveTracker() {
         if (cur && cur.h === h) return;
         if (phaseRef.current === "recording") {
           setStopNote(
-            "The camera view changed shape (was the iPad rotated?), so the run was stopped here.",
+            "Recording stopped because the camera view changed shape. Do not turn the iPad during a run.",
           );
           stopRef.current();
         } else {
@@ -382,7 +382,7 @@ export default function LiveTracker() {
         else {
           stopCamera();
           setPhase("off");
-          setError("The camera stopped unexpectedly. Press Retry.");
+          setError("The camera stopped. Press Retry.");
         }
       };
       setPhase("preview");
@@ -492,7 +492,7 @@ export default function LiveTracker() {
     const img = ctx.getImageData(0, 0, dims.w, dims.h);
     const hue = sampleHue(img, x, y, 4);
     if (hue === null) {
-      setSampleMsg("That spot isn't a bright enough colour. Tap the object again.");
+      setSampleMsg("This colour is not bright enough. Tap the object again.");
     } else {
       setTarget((t) => ({ ...t, hue }));
       setPicking(false);
@@ -571,40 +571,40 @@ export default function LiveTracker() {
       case "off":
         return {
           step: "Step 1 of 3 — Camera",
-          instruction: "Press Start camera, then allow camera access.",
+          instruction: "Press Start camera. Then allow camera access.",
           tone: "info" as const,
         };
       case "preview":
         if (picking) {
           return {
             step: "Step 2 of 3 — Select a colour",
-            instruction: "Tap the object in the camera view to track its colour.",
+            instruction: "Tap the object to select its colour.",
             tone: "info" as const,
           };
         }
         return blob
           ? {
               step: "Step 2 of 3 — Ready",
-              instruction: "The ring is on the object. Check the settings, then press Start.",
+              instruction: "Check the setup. Then press Start.",
               tone: "info" as const,
             }
           : {
               step: "Step 2 of 3 — Find the object",
               instruction:
-                "Point the camera at your object. If the ring doesn't lock on, press Select colour to track, then tap the object.",
+                "Point the camera at the object. If no ring appears, press Select colour to track.",
               tone: "info" as const,
             };
       case "recording":
         return {
           step: "Step 3 of 3 — Recording",
-          instruction: "Let the motion happen. Press Stop when it is done.",
+          instruction: "Start the motion. Press Stop when the motion ends.",
           tone: "live" as const,
-          hint: `Recording stops by itself after ${maxRun} s.`,
+          hint: `Recording stops after ${maxRun} s.`,
         };
       case "done":
         return {
           step: "Done",
-          instruction: "Scroll down for graphs and data, or press New run to go again.",
+          instruction: "See the graphs below. Press New run to record again.",
           tone: "done" as const,
         };
     }
@@ -633,8 +633,8 @@ export default function LiveTracker() {
       />
       <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
         {diameterBlank
-          ? "Blank → arbitrary units (1 a.u. = one object diameter)"
-          : "Estimated diameter of the object (tennis ball ≈ 0.067)"}
+          ? "Blank → arbitrary units (1 a.u. = 1 diameter)"
+          : "Tennis ball ≈ 0.067"}
       </span>
     </label>
   );
@@ -655,8 +655,8 @@ export default function LiveTracker() {
       />
       <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
         {diameterBlank
-          ? "Force and energy need a real diameter as well as a mass"
-          : `Enter a mass to unlock the force and energy graphs (g = ${G} m s⁻²)`}
+          ? "Force and energy graphs need a diameter and a mass"
+          : `For force and energy graphs (g = ${G} m s⁻²)`}
       </span>
     </label>
   );
@@ -679,11 +679,8 @@ export default function LiveTracker() {
 
       {phase === "off" && (
         <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-8 text-center">
-          <h2 className="text-[17px] font-medium">Track a moving object live</h2>
-          <p className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-[var(--text-secondary)]">
-            Prop the iPad up so it does not move, point it side-on at the
-            motion, and use a bright yellow or orange ball. Good, even light
-            helps the tracker a lot.
+          <p className="mx-auto max-w-md text-[15px] leading-relaxed text-[var(--text-secondary)]">
+            Use a bright yellow or orange ball in good light. Keep the iPad still. Film from the side. For very fast motion, use the video tracker.
           </p>
           <button
             type="button"
@@ -807,7 +804,7 @@ export default function LiveTracker() {
               data-testid="pick-prompt"
               className="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-3 rounded-lg bg-black/80 py-2 pl-3 pr-2 text-[15px] text-white"
             >
-              <span>Tap the object to select its colour</span>
+              <span>Tap the object</span>
               <button
                 type="button"
                 onClick={() => {
@@ -830,7 +827,7 @@ export default function LiveTracker() {
               className="mt-3 flex flex-col rounded-lg border border-[var(--border)] bg-[var(--surface-1)] sm:absolute sm:left-2 sm:top-2 sm:mt-0 sm:max-h-[calc(100%-1rem)] sm:w-[22rem] sm:bg-[var(--surface-1)]/90 sm:shadow-lg sm:backdrop-blur"
             >
               <div className="flex items-center justify-between gap-2 px-3 pt-3">
-                <h3 className="text-[16px] font-medium">Set up before you start</h3>
+                <h3 className="text-[16px] font-medium">Setup</h3>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -889,8 +886,7 @@ export default function LiveTracker() {
                       <span>Loose</span>
                     </span>
                     <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-                      Strict only accepts colours very close to your object; loose
-                      accepts nearby shades too
+                      Loose accepts more shades
                     </span>
                   </label>
 
@@ -910,8 +906,7 @@ export default function LiveTracker() {
                       <span>More</span>
                     </span>
                     <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-                      Steadies the trail on screen. Graphs and data always use the
-                      unsmoothed position
+                      Changes the trail only, not the data
                     </span>
                   </label>
                   </div>
@@ -1092,15 +1087,14 @@ export default function LiveTracker() {
             data-testid="too-few"
             className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-6 text-center text-[15px] text-[var(--text-secondary)]"
           >
-            Not enough points — the object was not seen during the recording.
-            Check the colour and lighting, then press New run.
+            Not enough points. Check the colour and the light. Then press New run.
           </div>
         )}
 
         {phase === "done" && result && (
           <>
             <p className="px-1 text-[14px] text-[var(--text-muted)]" data-testid="final-scale">
-              Scale fixed for this run: {Math.round(1 / result.perPx)} px per{" "}
+              Scale: {Math.round(1 / result.perPx)} px per{" "}
               {result.unit}. {result.data.length} points over{" "}
               {result.data[result.data.length - 1].t.toFixed(1)} s.
             </p>
@@ -1110,7 +1104,7 @@ export default function LiveTracker() {
               method="local-fit"
               unit={result.unit}
               csvFilename="live-tracker-data.csv"
-              auNote="No real length was given, so distances are in arbitrary units (1 a.u. = one object diameter)."
+              auNote="a.u. = arbitrary units (1 a.u. = 1 object diameter)"
             />
           </>
         )}

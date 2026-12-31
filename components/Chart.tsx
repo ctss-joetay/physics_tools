@@ -778,8 +778,8 @@ function Chart({
       )}
       <p className="mt-1 px-1 text-[13px] text-[var(--text-muted)]">
         {hover?.pinned
-          ? "Point pinned on every graph — tap it again to release."
-          : "Tap a point to pin it. Pinch to zoom, drag to scroll, double-tap to reset."}
+          ? "Tap the point again to release it."
+          : "Tap a point to pin it. Pinch to zoom. Drag to scroll. Double-tap to reset."}
       </p>
     </div>
   );

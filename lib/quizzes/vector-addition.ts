@@ -43,7 +43,7 @@ function question({ a, b, right, wrong }: Pair): Question {
   }));
   return {
     id: `(${a}) + (${b})`,
-    prompt: "Which diagram adds these two vectors correctly?",
+    prompt: "Which diagram adds these vectors correctly?",
     figure: { ...figure, span },
     answer: { ...answer, span },
     wrong: [x, y, z],
@@ -55,6 +55,6 @@ function question({ a, b, right, wrong }: Pair): Question {
 export const vectorAddition: Quiz = {
   slug: "vector-addition",
   title: "Vector addition",
-  blurb: "Pick the diagram with the right resultant, by parallelogram or head to tail.",
+  blurb: "Choose the correct resultant.",
   questions: VECTOR_PAIRS.map(question),
 };
