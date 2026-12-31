@@ -12,7 +12,7 @@ const TOOLS: Tool[] = [
     href: "/quick-recall",
     name: "Quick recall",
     blurb:
-      "Quizzes on prefixes, unit conversions and vectors.",
+      "MCQ quizzes",
   },
   {
     href: "/kinematics",
