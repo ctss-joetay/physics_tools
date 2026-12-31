@@ -211,7 +211,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Power",
             definition:
-              "rate of which work is done",
+              "rate at which work is done",
           },
           {
             term: "J",
@@ -732,7 +732,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Power",
             definition:
-              "rate of which work is done",
+              "rate at which work is done",
           },
           {
             term: "J",
@@ -1128,7 +1128,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Power",
             definition:
-              "rate of which work is done",
+              "rate at which work is done",
           },
           {
             term: "J",
