@@ -24,6 +24,14 @@ describe("every question", () => {
         else katex.renderToString(part.value, { strict: "error" });
       }
     }
+    // Short enough to be read: words only, equations not counted.
+    for (const t of texts) {
+      const words = splitMath(t)
+        .filter((part) => part.kind === "text")
+        .map((part) => part.value)
+        .join(" ");
+      expect(words.split(/\s+/).length).toBeLessThanOrEqual(12);
+    }
     // The explanation teaches the approach; it must not hand over the answer.
     const answer = q.answer.replaceAll("$", "");
     for (const t of texts) expect(t).not.toContain(answer);

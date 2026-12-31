@@ -2,14 +2,11 @@ import type { Question, Quiz } from "./types";
 
 const r = String.raw;
 
-const LADDER = r`Put the prefixes in order of size, with the base unit in the middle:
-$$\text{n} \;\to\; \mu \;\to\; \text{m} \;\to\; \textbf{base} \;\to\; \text{k} \;\to\; \text{M} \;\to\; \text{G} \;\to\; \text{T}$$`;
+const LADDER = r`$$\text{n} \;\to\; \mu \;\to\; \text{m} \;\to\; \textbf{base} \;\to\; \text{k} \;\to\; \text{M} \;\to\; \text{G} \;\to\; \text{T}$$`;
 
-const TO_FACTOR = r`${LADDER}
-Each step to the right multiplies by $10^{3}$ and each step to the left divides by $10^{3}$. Find the prefix, count its steps from the base unit, and that tells you the power.`;
+const TO_FACTOR = r`Each step right is $\times 10^{3}$. Count from the base unit.${LADDER}`;
 
-const TO_PREFIX = r`${LADDER}
-Look at the sign of the power first: negative means left of the base unit, positive means right. Then divide the power by 3 to get the number of steps to count.`;
+const TO_PREFIX = r`Each step is 3 powers. Negative goes left, positive goes right.${LADDER}`;
 
 /** Prefix → factor, then factor → prefix, for one row of the table. */
 function pair(
@@ -51,105 +48,77 @@ export const prefixes: Quiz = {
       "nano (n)",
       -9,
       [
-        [9, r`A positive power makes the unit bigger, and $10^{9}$ is the factor for giga (G). Nano is for things far smaller than the base unit, such as the wavelength of light.`],
-        [-6, r`$10^{-6}$ is a millionth, which is micro ($\mu$). Nano is smaller than micro.`],
-        [-12, r`$10^{-12}$ goes one step too far. That is pico (p), which is smaller than nano.`],
+        [9, r`This makes the unit bigger, not smaller.`],
+        [-6, r`That is micro ($\mu$).`],
+        [-12, r`Too small. Count the steps again.`],
       ],
       [
-        ["giga (G)", r`Giga makes a unit bigger, so its power is positive. The power here is negative, so the prefix must make the unit smaller.`],
-        ["micro (μ)", r`Micro is a millionth, which is $10^{-6}$. The factor here is smaller than that.`],
-        ["milli (m)", r`Milli is a thousandth, which is $10^{-3}$. The factor here is much smaller than that.`],
+        ["giga (G)", r`This makes the unit bigger, not smaller.`],
+        ["micro (μ)", r`Micro is $10^{-6}$.`],
+        ["milli (m)", r`Milli is $10^{-3}$.`],
       ],
     ),
     ...pair(
       "micro (μ)",
       -6,
       [
-        [-3, r`$10^{-3}$ is milli (m). The symbols m and $\mu$ are easy to mix up, but micro is smaller than milli.`],
-        [6, r`A positive power makes the unit bigger, and $10^{6}$ is the factor for mega (M). Micro is for things smaller than the base unit.`],
-        [-9, r`$10^{-9}$ is nano (n). Micro is not as small as nano.`],
+        [-3, r`That is milli (m), not $\mu$.`],
+        [6, r`This makes the unit bigger, not smaller.`],
+        [-9, r`That is nano (n).`],
       ],
       [
-        ["mega (M)", r`Mega makes a unit bigger, so its power is positive. The power here is negative, so the prefix must make the unit smaller.`],
-        ["micro (m)", r`Check the symbol as well as the name. The letter m already stands for milli, so $1\text{ mm}$ is a millimetre.`],
-        ["nano (n)", r`Nano is $10^{-9}$, which is a thousand times smaller than the factor here.`],
+        ["mega (M)", r`This makes the unit bigger, not smaller.`],
+        ["micro (m)", r`The symbol m means milli.`],
+        ["nano (n)", r`Nano is $10^{-9}$.`],
       ],
     ),
     ...pair(
       "milli (m)",
       -3,
       [
-        [-2, r`$10^{-2}$ is a hundredth, which is centi (c). Millimetres and centimetres sit side by side on a ruler, but they are not the same size.`],
-        [-6, r`Milli sounds like "million", but it does not mean a millionth. $10^{-6}$ is micro ($\mu$).`],
-        [3, r`A positive power makes the unit bigger, and $10^{3}$ is the factor for kilo (k). A millimetre is smaller than a metre.`],
+        [-2, r`That is centi (c).`],
+        [-6, r`That is micro ($\mu$). Milli is not a millionth.`],
+        [3, r`This makes the unit bigger, not smaller.`],
       ],
       [
-        ["milli (M)", r`Check the symbol as well as the name. Capital M stands for mega, which makes a unit bigger. Capital and small letters mean different things.`],
-        ["micro (μ)", r`Micro is a millionth, which is $10^{-6}$. The factor here is a thousandth.`],
-        ["kilo (k)", r`Kilo means a thousand times bigger, so its power is positive. The power here is negative.`],
+        ["milli (M)", r`Capital M means mega.`],
+        ["micro (μ)", r`Micro is $10^{-6}$.`],
+        ["kilo (k)", r`This makes the unit bigger, not smaller.`],
       ],
     ),
     ...pair(
       "centi (c)",
       -2,
       [
-        [2, r`A positive power means the unit is a hundred times bigger. A centimetre is smaller than a metre, not bigger.`],
-        [-1, r`$10^{-1}$ is a tenth, which is deci (d). Ten centimetres do not make a metre.`],
-        [-3, r`$10^{-3}$ is a thousandth, which is milli (m). A centimetre is bigger than a millimetre.`],
+        [2, r`This makes the unit bigger, not smaller.`],
+        [-1, r`That is deci (d).`],
+        [-3, r`That is milli (m).`],
       ],
       [
-        ["deci (d)", r`Deci is a tenth, which is $10^{-1}$. The factor here is smaller than that.`],
-        ["milli (m)", r`Milli is a thousandth, which is $10^{-3}$. The factor here is bigger than that.`],
-        ["kilo (k)", r`Kilo makes a unit a thousand times bigger. The power here is negative, so the prefix must make the unit smaller.`],
+        ["deci (d)", r`Deci is $10^{-1}$.`],
+        ["milli (m)", r`Milli is $10^{-3}$.`],
+        ["kilo (k)", r`This makes the unit bigger, not smaller.`],
       ],
       [
-        r`Centi does not sit on the $10^{3}$ steps, so link it to a ruler. Ask how many centimetres make one metre, then write one centimetre as a fraction of a metre:
-$$1\text{ cm} = \frac{1}{\text{number of cm in 1 m}}\text{ m}$$
-Turn that fraction into a power of ten.`,
-        r`Turn the power into a fraction first:
-$$10^{-2} = \frac{1}{100}$$
-Then think of a length unit you know where 100 of them make one metre.`,
-      ],
-    ),
-    ...pair(
-      "deci (d)",
-      -1,
-      [
-        [1, r`$10^{1}$ is ten times bigger, which is a different prefix, deca (da). Deci makes the unit smaller.`],
-        [-2, r`$10^{-2}$ is a hundredth, which is centi (c). Deci is bigger than centi.`],
-        [-10, r`Deci is linked to the number ten, but that ten is not the power. $10^{-10}$ means dividing by ten, ten times over.`],
-      ],
-      [
-        ["deca (da)", r`Deca means ten times bigger, so its power is positive. The power here is negative.`],
-        ["centi (c)", r`Centi is a hundredth, which is $10^{-2}$. The factor here is bigger than that.`],
-        ["milli (m)", r`Milli is a thousandth, which is $10^{-3}$. The factor here is bigger than that.`],
-      ],
-      [
-        r`Deci does not sit on the $10^{3}$ steps, so link it to a unit you know. A decimetre is the length of one side of a 1 litre cube. Ask how many of them fit along one metre:
-$$1\text{ dm} = \frac{1}{\text{number of dm in 1 m}}\text{ m}$$
-Turn that fraction into a power of ten.`,
-        r`Turn the power into a fraction first:
-$$10^{-1} = \frac{1}{10}$$
-Then think of the prefix that means a tenth. It has the same root as the word "decimal".`,
+        r`How many cm are in 1 m?$$1\text{ cm} = \frac{1}{\text{number of cm in 1 m}}\text{ m}$$`,
+        r`Which unit fits 100 times into 1 m?$$10^{-2} = \frac{1}{100}$$`,
       ],
     ),
     ...pair(
       "kilo (k)",
       3,
       [
-        [2, r`$10^{2}$ is only a hundred. Think about how many metres there are in a kilometre.`],
-        [-3, r`A negative power makes the unit smaller, and $10^{-3}$ is the factor for milli (m). A kilometre is longer than a metre.`],
-        [6, r`$10^{6}$ is a million, which is mega (M). Kilo is smaller than mega.`],
+        [2, r`That is only a hundred.`],
+        [-3, r`This makes the unit smaller, not bigger.`],
+        [6, r`That is mega (M).`],
       ],
       [
-        ["kilo (K)", r`Check the symbol as well as the name. Capital K is the unit kelvin, used for temperature.`],
-        ["mega (M)", r`Mega is a million, which is $10^{6}$. The factor here is smaller than that.`],
-        ["milli (m)", r`Milli makes a unit smaller, so its power is negative. The power here is positive.`],
+        ["kilo (K)", r`Capital K means kelvin.`],
+        ["mega (M)", r`Mega is $10^{6}$.`],
+        ["milli (m)", r`This makes the unit smaller, not bigger.`],
       ],
       [
-        r`Start from a unit you know. Ask how many metres make one kilometre, or how many grams make one kilogram:
-$$1\text{ km} = (\text{number of metres})\text{ m}$$
-Then write that number as a power of ten by counting its zeros.`,
+        r`How many metres are in 1 km? Count the zeros.`,
         TO_PREFIX,
       ],
     ),
@@ -157,42 +126,42 @@ Then write that number as a power of ten by counting its zeros.`,
       "mega (M)",
       6,
       [
-        [-3, r`$10^{-3}$ is the factor for small m, milli. Capital M is mega, which makes the unit bigger.`],
-        [9, r`$10^{9}$ is giga (G). Mega is one step smaller than giga.`],
-        [3, r`$10^{3}$ is a thousand, which is kilo (k). Mega is bigger than kilo.`],
+        [-3, r`That is small m, milli.`],
+        [9, r`That is giga (G).`],
+        [3, r`That is kilo (k).`],
       ],
       [
-        ["mega (m)", r`Check the symbol as well as the name. Small m stands for milli, which makes a unit smaller.`],
-        ["giga (G)", r`Giga is $10^{9}$, which is a thousand times bigger than the factor here.`],
-        ["micro (μ)", r`Micro makes a unit smaller, so its power is negative. The power here is positive.`],
+        ["mega (m)", r`Small m means milli.`],
+        ["giga (G)", r`Giga is $10^{9}$.`],
+        ["micro (μ)", r`This makes the unit smaller, not bigger.`],
       ],
     ),
     ...pair(
       "giga (G)",
       9,
       [
-        [6, r`$10^{6}$ is a million, which is mega (M). Giga is bigger than mega.`],
-        [12, r`$10^{12}$ is tera (T). Giga is one step smaller than tera.`],
-        [-9, r`A negative power makes the unit smaller, and $10^{-9}$ is the factor for nano (n). A gigawatt is much bigger than a watt.`],
+        [6, r`That is mega (M).`],
+        [12, r`That is tera (T).`],
+        [-9, r`This makes the unit smaller, not bigger.`],
       ],
       [
-        ["tera (T)", r`Tera is $10^{12}$, which is a thousand times bigger than the factor here.`],
-        ["mega (M)", r`Mega is a million, which is $10^{6}$. The factor here is bigger than that.`],
-        ["nano (n)", r`Nano makes a unit smaller, so its power is negative. The power here is positive.`],
+        ["tera (T)", r`Tera is $10^{12}$.`],
+        ["mega (M)", r`Mega is $10^{6}$.`],
+        ["nano (n)", r`This makes the unit smaller, not bigger.`],
       ],
     ),
     ...pair(
       "tera (T)",
       12,
       [
-        [9, r`$10^{9}$ is giga (G). Tera is bigger than giga.`],
-        [3, r`T does not stand for "thousand". $10^{3}$ is a thousand, and that is kilo (k).`],
-        [-12, r`A negative power makes the unit smaller. A terabyte is much bigger than a byte.`],
+        [9, r`That is giga (G).`],
+        [3, r`That is kilo (k). T is not for thousand.`],
+        [-12, r`This makes the unit smaller, not bigger.`],
       ],
       [
-        ["giga (G)", r`Giga is $10^{9}$. The factor here is a thousand times bigger than that.`],
-        ["mega (M)", r`Mega is a million, which is $10^{6}$. The factor here is a million times bigger than that.`],
-        ["kilo (k)", r`Kilo is a thousand, which is $10^{3}$. The 12 here is the power, so this number is far bigger than a thousand.`],
+        ["giga (G)", r`Giga is $10^{9}$.`],
+        ["mega (M)", r`Mega is $10^{6}$.`],
+        ["kilo (k)", r`Kilo is $10^{3}$.`],
       ],
     ),
   ],
