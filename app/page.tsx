@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteQrCode from "@/components/SiteQrCode";
 
 type Tool = {
   href: string;
@@ -36,7 +37,10 @@ const TOOLS: Tool[] = [
 export default function Home() {
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Physics Tools</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Physics Tools</h1>
+        <SiteQrCode />
+      </div>
 
       <section className="grid gap-3 sm:grid-cols-2">
         {TOOLS.map((tool) => (
