@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localFit, type Pt } from "./fit";
+import { fitQuadratic, localFit, type Pt } from "./fit";
 
 describe("localFit", () => {
   it("copes with uneven times", () => {
@@ -11,15 +11,40 @@ describe("localFit", () => {
     });
   });
 
-  it("keeps a sudden change within four points of where it happens", () => {
-    // At rest up to point 20, then a = -10.
-    const pts: Pt[] = Array.from({ length: 41 }, (_, i) => {
-      const t = Math.max(i - 20, 0) / 60;
-      return { t: i / 60, s: -5 * t * t };
+  /** Repeatable position error, about 1 mm rms. */
+  const jitter = (i: number) =>
+    0.0034 * (((((Math.sin(i * 12.9898) * 43758.5453) % 1) + 1) % 1) - 0.5);
+
+  it.each([30, 60])("keeps the speed right up to a landing at %s fps", (fps) => {
+    // Falls 1 m from rest at 10, then lies still.
+    const land = Math.sqrt(0.2);
+    const pts: Pt[] = Array.from({ length: fps }, (_, i) => {
+      const t = i / fps;
+      return { t, s: (t < land ? -5 * t * t : -1) + jitter(i) };
     });
+    const { v } = localFit(pts);
+    const last = pts.findIndex((p) => p.t >= land) - 1;
+    for (let i = 0; i <= last; i++) {
+      expect(Math.abs(v[i].s + 10 * pts[i].t)).toBeLessThan(0.1);
+    }
+    expect(Math.abs(v[last + 1].s)).toBeLessThan(0.1);
+  });
+
+  it("does not mistake ordinary jitter in a fall for a sudden change", () => {
+    const pts: Pt[] = Array.from({ length: 300 }, (_, i) => ({
+      t: i / 60,
+      s: -5 * (i / 60) ** 2 + jitter(i),
+    }));
     const { a } = localFit(pts);
-    expect(a[16].s).toBeCloseTo(0, 6);
-    expect(a[24].s).toBeCloseTo(-10, 6);
+    // A centred fit is the plain parabola through i-4 … i+4.
+    let offCentre = 0;
+    for (let i = 4; i < 296; i++) {
+      const centred = fitQuadratic(
+        pts.slice(i - 4, i + 5).map((p) => ({ t: p.t - pts[i].t, s: p.s })),
+      )!;
+      if (Math.abs(centred.a - a[i].s) > 1e-6) offCentre++;
+    }
+    expect(offCentre).toBeLessThanOrEqual(5);
   });
 
   it("does not fit across a gap where the object was lost", () => {

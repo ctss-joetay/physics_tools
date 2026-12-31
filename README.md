@@ -140,11 +140,15 @@ These constraints shaped the design and are worth knowing before adding tools:
 - **Live tracker:** velocity and acceleration at each point come from a
   parabola fitted to nine points, four either side (a Savitzky–Golay filter).
   Differencing twice turns a 1 mm detection error into about 2 m s⁻² at
-  60 fps; the fit shares it out. Constant acceleration comes through exactly,
-  but a release or a bounce is spread over the four points either side, and
-  the first and last four points of a run share the acceleration of the
-  nearest complete fit. Displacement stays as measured. The fit does not reach across a gap of
-  more than 0.2 s where the object was lost.
+  60 fps; the fit shares it out. Constant acceleration comes through exactly.
+  Next to a sudden change, such as a landing, the nine points are taken from
+  one side of it, so the speed just before comes from the fall alone. The
+  impact itself lasts less than a frame, so the acceleration graph steps from
+  one value to the next instead of showing the spike of the contact force.
+  Two changes fewer than nine points apart still blur together, and the first
+  and last four points of a run share the acceleration of the nearest
+  complete fit. Displacement stays as measured. The fit does not reach across
+  a gap of more than 0.2 s where the object was lost.
 - Potential energy uses a fixed `g` of 10 m s⁻² in both trackers (`G` in
   `lib/motion.ts`). It never affects the measured acceleration.
 - KE uses the full speed (both components); GPE is measured from the

@@ -17,9 +17,9 @@ test.use({
 });
 
 /** The first complete fall in the run, and the half second or so after it lands. */
-function firstFall(rows: Pt[]): { fall: Pt[]; after: Pt[] } {
+function firstFall<P extends Pt>(rows: P[]): { fall: P[]; after: P[] } {
   const bottom = Math.min(...rows.map((r) => r.s));
-  let fall: Pt[] = [];
+  let fall: P[] = [];
   for (let i = 1; i < rows.length; i++) {
     const falling = rows[i].s < rows[i - 1].s - 0.005;
     if (falling && rows[i].s > bottom + 0.03) fall.push(rows[i]);
@@ -44,12 +44,14 @@ test("a dropped ball reads close to g, whatever the smoothing", async ({ page })
   await page.getByTestId("primary-action").click(); // Stop
   await expect(banner(page)).toContainText("Done");
 
+  await page.getByTestId("mass-input").fill("1");
+  await expect(page.locator('[data-testid="data-table"] thead')).toContainText("total E / J");
   const rows = await page
     .locator('[data-testid="data-table"] tbody tr')
     .evaluateAll((trs) =>
       trs.map((tr) => {
         const cells = [...tr.querySelectorAll("td")].map((td) => Number(td.textContent));
-        return { t: cells[0], s: cells[2] };
+        return { t: cells[0], s: cells[2], total: cells[12] };
       }),
     );
   const { fall, after } = firstFall(rows);
@@ -66,6 +68,11 @@ test("a dropped ball reads close to g, whatever the smoothing", async ({ page })
     }, 0) / fall.length,
   );
   expect(rms).toBeLessThan(0.003);
+  // Energy is not lost before the landing: the total holds all the way down.
+  for (const p of fall) {
+    expect(p.total / fall[0].total).toBeGreaterThan(0.85);
+    expect(p.total / fall[0].total).toBeLessThan(1.1);
+  }
   // It lands and stops dead. A smoothed position is still catching up for a
   // few frames after the ball has stopped.
   expect(after.length).toBeGreaterThan(5);
