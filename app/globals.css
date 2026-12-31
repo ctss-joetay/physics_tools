@@ -120,11 +120,11 @@ button,
 }
 
 .quiz-pop {
-  animation: quiz-pop 350ms ease-out both;
+  animation: quiz-pop 175ms ease-out both;
 }
 
 .quiz-confetti {
-  animation: quiz-confetti 1400ms ease-in both;
+  animation: quiz-confetti 700ms ease-in both;
 }
 
 @media (prefers-reduced-motion: reduce) {
