@@ -37,6 +37,7 @@ test("a dropped ball reads close to g, whatever the smoothing", async ({ page })
   await expect(banner(page)).toContainText("Ready", { timeout: 15_000 });
   // Smoothing only steadies the trail. Turned right up, it is easy to spot
   // below if it ever reaches the data again.
+  await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("slider", { name: "Smoothing" }).fill("100");
   await page.getByTestId("primary-action").click(); // Start
   await expect(banner(page)).toContainText("Recording");

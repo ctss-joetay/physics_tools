@@ -11,7 +11,7 @@ Vercel.
 
 | Tool | Status | What it does |
 |---|---|---|
-| Kinematics video tracker | Ready | Frame-by-frame tap tracking of a filmed motion → stacked s–t, v–t, speed and acceleration graphs, fitted `u` and `a`, CSV export |
+| Kinematics video tracker | Ready | Frame-by-frame tap tracking of a filmed motion → stacked s–t, v–t, speed and acceleration graphs, CSV export |
 | Live motion tracker | Ready | Camera follows a yellow/orange ball by itself, graphs draw live; same analysis on Stop. Carts, pendulums, rolling balls |
 | Sound timing gates | Planned | Microphone as a pair of timing gates — free-fall `g`, speed of sound |
 | Pendulum timer | Planned | Period measurement averaged over many swings |
@@ -82,7 +82,7 @@ These constraints shaped the design and are worth knowing before adding tools:
 - **The step banner always says what to do next.** Start camera → allow
   access → wait for the ring to lock on → Start → Stop. Recording stops by
   itself after 60 s.
-- **Set up before you start.** Once the camera is on, every setting and the
+- **Set up before you start.** Once the camera is on, the settings and the
   Start button sit in a rail over the left of the camera view (under it on
   phones); "Hide" folds it away if it covers the ball. Mass is tucked
   under "Force & energy (optional)" and can also be entered after Stop.
@@ -91,9 +91,11 @@ These constraints shaped the design and are worth knowing before adding tools:
   Press it again to choose another colour. Taps do nothing until the button
   is pressed. The circle above it only shows the current target, which starts
   as yellow/orange.
+- **The settings cog holds colour sensitivity and smoothing.** It starts closed
+  for every new run, to keep Start close to the video.
   Colour detection sensitivity runs from strict (only colours very close to
   the object) to loose (nearby shades too); Smoothing steadies the
-  trail drawn on screen (a One Euro filter). The graphs, fits and table use
+  trail drawn on screen (a One Euro filter). The graphs and table use
   the unsmoothed position: the filter lags a sudden move and then catches
   up, which would read as extra acceleration.
 - **Scale comes from the ball's own diameter.** Enter it in metres. Leave the
@@ -119,9 +121,6 @@ These constraints shaped the design and are worth knowing before adding tools:
   zoomed, **double-tap** or press Reset zoom to go back. On a trackpad, pinch
   zooms and a two-finger sideways scroll pans. Zooming or scrolling time on
   one graph moves all of them, so they stay aligned for comparison.
-- **The fits use only the time shown on the graphs.** Zoom in on one stretch
-  of motion (for free fall, just the fall, not the ball sitting still before
-  it) and `u` and `a` are fitted to that stretch alone.
 - Leaving the video tracker's known length blank also switches it to
   arbitrary units (1 a.u. = the calibration line).
 
@@ -159,10 +158,7 @@ These constraints shaped the design and are worth knowing before adding tools:
   read inside the updater. React runs updaters during the render pass, by which
   point the auto-advance has already moved the video on — reading the clock
   there stamps every point with the next frame's time.
-- Acceleration is reported twice — from a least-squares parabola fitted to `s–t`,
-  and from the gradient of a straight line fitted to `v–t`. Agreement between the
-  two is a good sanity check for students. Net force is mass times
-  the acceleration on the graph.
+- Net force is mass times the acceleration on the graph.
 - The live tracker scans each camera frame at 320 px wide, takes the centroid
   of pixels matching the target hue, records it unsmoothed, and fixes one
   scale for the whole run from the median blob diameter so a single flickery
@@ -184,7 +180,7 @@ app/
 components/
   VideoTracker.tsx    the video tracker (client component)
   LiveTracker.tsx     camera, frame loop and live UI
-  MotionAnalysis.tsx  shared graphs, fits, table and export
+  MotionAnalysis.tsx  shared graphs, table and export
   StepBanner.tsx      the "what to do next" banner
   Chart.tsx           dependency-free SVG chart with hover readout, zoom and scroll
 lib/

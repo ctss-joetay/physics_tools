@@ -67,6 +67,28 @@ function cameraError(err: unknown): string {
   return "The camera could not be started. Close other apps using it and press Retry.";
 }
 
+function CogIcon() {
+  return (
+    <svg
+      aria-hidden
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="2.5" />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+        <path key={deg} d="M12 5.5V2.5" transform={`rotate(${deg} 12 12)`} />
+      ))}
+    </svg>
+  );
+}
+
 export default function LiveTracker() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -100,6 +122,8 @@ export default function LiveTracker() {
   const [tooFew, setTooFew] = useState(false);
   /** Setup rail over the camera view; can be folded away if it hides the ball. */
   const [railOpen, setRailOpen] = useState(true);
+  /** Sensitivity and smoothing, behind the cog; closed again for each new run. */
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // The live graphs share one time view and one hovered/pinned instant.
   const [liveView, setLiveView] = useState<Range | null>(null);
   const [liveHover, setLiveHover] = useState<Hover | null>(null);
@@ -286,6 +310,7 @@ export default function LiveTracker() {
     setLiveData([]);
     setLiveView(null);
     setLiveHover(null);
+    setSettingsOpen(false);
     rawRef.current = [];
     recentRef.current = [];
     lastBlobRef.current = null;
@@ -802,20 +827,35 @@ export default function LiveTracker() {
           {phase === "preview" && !picking && (
             <aside
               data-testid="setup-rail"
-              className={`mt-3 flex flex-col rounded-lg border border-[var(--border)] bg-[var(--surface-1)] sm:absolute sm:left-2 sm:top-2 sm:mt-0 sm:w-[22rem] sm:bg-[var(--surface-1)]/90 sm:shadow-lg sm:backdrop-blur ${
-                railOpen ? "sm:bottom-2" : ""
-              }`}
+              className="mt-3 flex flex-col rounded-lg border border-[var(--border)] bg-[var(--surface-1)] sm:absolute sm:left-2 sm:top-2 sm:mt-0 sm:max-h-[calc(100%-1rem)] sm:w-[22rem] sm:bg-[var(--surface-1)]/90 sm:shadow-lg sm:backdrop-blur"
             >
               <div className="flex items-center justify-between gap-2 px-3 pt-3">
                 <h3 className="text-[16px] font-medium">Set up before you start</h3>
-                <button
-                  type="button"
-                  onClick={() => setRailOpen((o) => !o)}
-                  aria-expanded={railOpen}
-                  className="hidden rounded-md border border-[var(--border)] px-2 py-1 text-[13px] text-[var(--text-secondary)] sm:block"
-                >
-                  {railOpen ? "Hide" : "Settings"}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen((o) => !o)}
+                    aria-expanded={settingsOpen}
+                    aria-controls="tracker-settings"
+                    aria-label="Settings"
+                    title="Colour sensitivity and smoothing"
+                    className={`flex h-10 w-10 items-center justify-center rounded-md border ${
+                      settingsOpen
+                        ? "border-[var(--series-1)] text-[var(--series-1)]"
+                        : "border-[var(--border)] text-[var(--text-secondary)]"
+                    } ${railOpen ? "" : "sm:hidden"}`}
+                  >
+                    <CogIcon />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRailOpen((o) => !o)}
+                    aria-expanded={railOpen}
+                    className="hidden h-10 rounded-md border border-[var(--border)] px-3 text-[13px] text-[var(--text-secondary)] sm:block"
+                  >
+                    {railOpen ? "Hide" : "Show"}
+                  </button>
+                </div>
               </div>
 
               <div
@@ -823,6 +863,60 @@ export default function LiveTracker() {
                   railOpen ? "" : "sm:hidden"
                 }`}
               >
+                {settingsOpen && (
+                  <div
+                    id="tracker-settings"
+                    data-testid="tracker-settings"
+                    className="space-y-3 rounded-lg border border-[var(--border)] p-3"
+                  >
+                  <label className="block text-[15px]">
+                    <span className="text-[var(--text-secondary)]">
+                      Colour detection sensitivity
+                    </span>
+                    <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+                      <span>Strict</span>
+                      <input
+                        type="range"
+                        min={SENSITIVITY.min}
+                        max={SENSITIVITY.max}
+                        step={1}
+                        value={target.tolerance}
+                        onChange={(e) =>
+                          setTarget((t) => ({ ...t, tolerance: parseInt(e.target.value, 10) }))
+                        }
+                        className="min-w-0 flex-1 accent-[var(--series-1)]"
+                      />
+                      <span>Loose</span>
+                    </span>
+                    <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
+                      Strict only accepts colours very close to your object; loose
+                      accepts nearby shades too
+                    </span>
+                  </label>
+
+                  <label className="block text-[15px]">
+                    <span className="text-[var(--text-secondary)]">Smoothing</span>
+                    <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+                      <span>Less</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={smoothing}
+                        onChange={(e) => setSmoothing(parseInt(e.target.value, 10))}
+                        className="min-w-0 flex-1 accent-[var(--series-1)]"
+                      />
+                      <span>More</span>
+                    </span>
+                    <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
+                      Steadies the trail on screen. Graphs and data always use the
+                      unsmoothed position
+                    </span>
+                  </label>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 items-start gap-3">
                   <div className="text-[15px]">
                     <div className="flex items-center gap-2">
@@ -848,52 +942,6 @@ export default function LiveTracker() {
 
                   {diameterField}
                 </div>
-
-                <label className="block text-[15px]">
-                  <span className="text-[var(--text-secondary)]">
-                    Colour detection sensitivity
-                  </span>
-                  <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
-                    <span>Strict</span>
-                    <input
-                      type="range"
-                      min={SENSITIVITY.min}
-                      max={SENSITIVITY.max}
-                      step={1}
-                      value={target.tolerance}
-                      onChange={(e) =>
-                        setTarget((t) => ({ ...t, tolerance: parseInt(e.target.value, 10) }))
-                      }
-                      className="min-w-0 flex-1 accent-[var(--series-1)]"
-                    />
-                    <span>Loose</span>
-                  </span>
-                  <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-                    Strict only accepts colours very close to your object; loose
-                    accepts nearby shades too
-                  </span>
-                </label>
-
-                <label className="block text-[15px]">
-                  <span className="text-[var(--text-secondary)]">Smoothing</span>
-                  <span className="mt-1 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
-                    <span>Less</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={smoothing}
-                      onChange={(e) => setSmoothing(parseInt(e.target.value, 10))}
-                      className="min-w-0 flex-1 accent-[var(--series-1)]"
-                    />
-                    <span>More</span>
-                  </span>
-                  <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-                    Steadies the trail on screen. Graphs and data always use the
-                    unsmoothed position
-                  </span>
-                </label>
 
                 {/* Optional, and still editable after Stop, so folded away. */}
                 <details className="text-[15px]">

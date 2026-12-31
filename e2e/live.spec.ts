@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fitQuadratic } from "../lib/fit";
 import { banner, expectStackedGraphs, pinchWheel, touchPinch, xTicks } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -30,6 +31,11 @@ test("a student tracks the fake ball live, from camera to graphs", async ({ page
   const rail = page.getByTestId("setup-rail");
   await expect(rail).toBeVisible();
   await expect(rail.getByTestId("primary-action")).toHaveText("Start");
+  // Sensitivity and smoothing stay behind the cog until asked for.
+  const cog = rail.getByRole("button", { name: "Settings" });
+  await expect(rail.getByRole("slider")).toHaveCount(0);
+  await cog.click();
+  await expect(rail.getByRole("slider")).toHaveCount(2);
 
   // The drawn ball is 36 px across in a 640-wide feed → 0.36 m makes 1 px = 1 cm.
   await page.getByTestId("diameter-input").fill("0.36");
@@ -79,8 +85,14 @@ test("a student tracks the fake ball live, from camera to graphs", async ({ page
   // feed loops every 6 s and is static for its first half second, so a run
   // may include a reset or a pause; allow a generous tolerance and only
   // require the sign and order of magnitude to be right.
-  const aText = await page.getByTestId("fit-y").getByTestId("fit-a").textContent();
-  const a = parseFloat(aText ?? "NaN");
+  const { a } = fitQuadratic(
+    await rows.evaluateAll((trs) =>
+      trs.map((tr) => {
+        const cells = [...tr.querySelectorAll("td")].map((td) => Number(td.textContent));
+        return { t: cells[0], s: cells[2] };
+      }),
+    ),
+  )!;
   expect(a).toBeLessThan(-0.5);
   expect(a).toBeGreaterThan(-2.5);
 
@@ -131,9 +143,11 @@ test("a student tracks the fake ball live, from camera to graphs", async ({ page
   await touchPinch(page, '[data-testid="graphs"] [data-chart] svg', 100, 300);
   await expect(page.getByTestId("reset-zoom").first()).toBeVisible();
 
-  // New run returns to step 2 with the camera back on.
+  // New run returns to step 2 with the camera back on and the cog closed.
   await page.getByTestId("primary-action").click();
   await expect(banner(page)).toContainText("Step 2 of 3", { timeout: 15_000 });
+  await expect(cog).toBeVisible();
+  await expect(rail.getByRole("slider")).toHaveCount(0);
 });
 
 test("a student selects the colour to track, and presses the button again to change it", async ({
@@ -218,9 +232,9 @@ test("a blank diameter gives arbitrary units and hides force and energy", async 
   await expectStackedGraphs(page, false);
   await expect(page.getByTestId("au-note")).toContainText("arbitrary units");
   await expect(page.getByText("Energy stores–time")).toHaveCount(0);
-  await expect(page.getByTestId("fit-y").getByTestId("fit-a")).toContainText("a.u. s⁻²");
   const header = page.locator('[data-testid="data-table"] thead').first();
   await expect(header).toContainText("x / a.u.");
+  await expect(header).toContainText("ay / a.u. s⁻²");
   await expect(header).not.toContainText("KE / J");
 });
 

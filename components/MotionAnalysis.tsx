@@ -2,7 +2,6 @@
 
 import { memo, useMemo, useState } from "react";
 import Chart, { type Hover } from "./Chart";
-import { fitLinear, fitQuadratic, sig } from "@/lib/fit";
 import { copyText, downloadCsv, toCsv, toTsv } from "@/lib/csv";
 import {
   csvHeaders,
@@ -13,7 +12,7 @@ import {
   type Sample,
   type Unit,
 } from "@/lib/motion";
-import { isZoomed, type Range } from "@/lib/view";
+import type { Range } from "@/lib/view";
 
 type Props = {
   data: Sample[];
@@ -32,7 +31,7 @@ const CHART_H = 240;
 
 /**
  * Everything below the tracking surface, shared by the video and live
- * trackers: stacked graphs on one linked time axis, fits, table, export.
+ * trackers: stacked graphs on one linked time axis, table, export.
  */
 export default function MotionAnalysis({
   data,
@@ -56,25 +55,6 @@ export default function MotionAnalysis({
     () => (data.length ? [data[0].t, data[data.length - 1].t] : [0, 1]),
     [data],
   );
-  // The fits cover only the time shown on the graphs. A run is rarely one
-  // clean motion (a ball sits still, then falls), and one parabola through
-  // all of it measures nothing; zooming in on the fall fits just the fall.
-  const fitRange = xView ?? tDomain;
-  const fits = useMemo(() => {
-    // Velocities are taken again from the points in range alone, so what the
-    // object did just outside it (being held, bouncing) cannot leak in.
-    const r = derive(
-      data.filter((p) => p.t >= fitRange[0] && p.t <= fitRange[1]),
-      method,
-    );
-    return {
-      x: fitQuadratic(r.xPts),
-      y: fitQuadratic(r.yPts),
-      vx: fitLinear(r.vxPts),
-      vy: fitLinear(r.vyPts),
-    };
-  }, [data, method, fitRange[0], fitRange[1]]);
-
   // Joules and newtons need metres and a mass; otherwise these stay hidden.
   const dynamicsOn =
     unit === "m" &&
@@ -246,14 +226,6 @@ export default function MotionAnalysis({
               height={300}
               series={series.e}
             />
-            <p className="px-1 text-[14px] leading-relaxed text-[var(--text-muted)]">
-              The gravitational potential store is measured from the lowest
-              position in the recording, so it is zero there and never
-              negative. A flat line for the sum of the two
-              stores means they are trading cleanly; a
-              drifting one usually means tracking scatter or a scale that is
-              slightly off, which is worth discussing with students.
-            </p>
           </>
         )}
         {unit === "a.u." && auNote && (
@@ -262,70 +234,6 @@ export default function MotionAnalysis({
           </p>
         )}
       </section>
-
-      <p className="px-1 text-[14px] leading-relaxed text-[var(--text-muted)]" data-testid="fit-range">
-        Fitted over t = {sig(fitRange[0])} s to {sig(fitRange[1])} s
-        {xView && isZoomed(xView, tDomain)
-          ? ", the time shown on the graphs."
-          : ". Zoom the graphs in on one stretch of motion (just the fall, say) to fit only that part."}
-      </p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {(
-          [
-            ["Horizontal (x)", fits.x, fits.vx, "var(--series-1)"],
-            ["Vertical (y)", fits.y, fits.vy, "var(--series-2)"],
-          ] as const
-        ).map(([label, q, l, color]) => (
-          <div
-            key={label}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4"
-            data-testid={`fit-${label.startsWith("H") ? "x" : "y"}`}
-          >
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className="inline-block h-0.5 w-4 rounded-full"
-                style={{ background: color }}
-              />
-              <h3 className="text-[16px] font-medium">{label}</h3>
-            </div>
-            {q ? (
-              <dl className="tabular mt-3 space-y-1.5 text-[15px]">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[var(--text-secondary)]">
-                    Initial velocity, u
-                  </dt>
-                  <dd>
-                    {sig(q.u)} {labels.v}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[var(--text-secondary)]">
-                    Acceleration, a (s–t fit)
-                  </dt>
-                  <dd data-testid="fit-a">
-                    {sig(q.a)} {labels.a}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[var(--text-secondary)]">
-                    Acceleration, a (v–t gradient)
-                  </dt>
-                  <dd>{l ? `${sig(l.m)} ${labels.a}` : "—"}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[var(--text-secondary)]">r² of s–t fit</dt>
-                  <dd>{sig(q.r2, 4)}</dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="mt-3 text-[15px] text-[var(--text-muted)]">
-                Need at least 3 points for a fit.
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
 
       <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

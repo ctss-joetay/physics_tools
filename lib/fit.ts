@@ -237,14 +237,3 @@ export function localFit(
   }
   return { v, a };
 }
-
-/** Significant-figure formatting, so readouts don't imply false precision. */
-export function sig(value: number, figures = 3): string {
-  if (!Number.isFinite(value)) return "—";
-  if (value === 0) return "0";
-  const rounded = Number(value.toPrecision(figures));
-  if (Math.abs(rounded) >= 1e5 || Math.abs(rounded) < 1e-3) {
-    return rounded.toExponential(figures - 1);
-  }
-  return String(rounded);
-}

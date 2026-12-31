@@ -12,7 +12,7 @@ const TOOLS: Tool[] = [
     href: "/kinematics",
     name: "Kinematics video tracker",
     blurb:
-      "Film a moving object, tap it frame by frame, and get displacement–time and velocity–time graphs with a fitted acceleration.",
+      "Film a moving object, tap it frame by frame, and get displacement–time and velocity–time and acceleration–time graphs.",
     status: "ready",
   },
   {
