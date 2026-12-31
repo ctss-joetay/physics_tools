@@ -34,14 +34,6 @@ const TOOLS: Tool[] = [
   },
   {
     href: "/kinematics",
-    name: "Pendulum timer",
-    blurb:
-      "Accelerometer or microphone period measurement, averaged over many swings.",
-    status: "planned",
-    hidden: true,
-  },
-  {
-    href: "/kinematics",
     name: "Waves & frequency",
     blurb:
       "Live FFT from the microphone — resonance tubes, tuning forks, beats.",
