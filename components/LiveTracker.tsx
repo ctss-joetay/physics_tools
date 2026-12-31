@@ -16,7 +16,6 @@ import { OneEuro } from "@/lib/filter";
 import { LOCAL_FIT_POINTS } from "@/lib/fit";
 import {
   finaliseRun,
-  LIVE_G,
   LIVE_SCALE_FRAMES,
   MAX_RUN_SECONDS,
   runningMedian,
@@ -25,7 +24,7 @@ import {
   SMOOTHING,
   type RawSample,
 } from "@/lib/live";
-import { derive, type Sample } from "@/lib/motion";
+import { derive, G, type Sample } from "@/lib/motion";
 import type { Range } from "@/lib/view";
 
 type Phase = "off" | "preview" | "recording" | "done";
@@ -486,7 +485,7 @@ export default function LiveTracker() {
     const energy = liveDynamics
       ? speed.map((p, i) => {
           const ke = 0.5 * massKg * p.s * p.s;
-          const gpe = massKg * LIVE_G * live.yPts[i].s;
+          const gpe = massKg * G * live.yPts[i].s;
           return { t: p.t, ke, gpe, total: ke + gpe };
         })
       : [];
@@ -613,7 +612,7 @@ export default function LiveTracker() {
       <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
         {diameterBlank
           ? "Force and energy need a real diameter as well as a mass"
-          : `Enter a mass to unlock the force and energy graphs (g = ${LIVE_G} m s⁻²)`}
+          : `Enter a mass to unlock the force and energy graphs (g = ${G} m s⁻²)`}
       </span>
     </label>
   );
@@ -1021,7 +1020,6 @@ export default function LiveTracker() {
             <MotionAnalysis
               data={result.data}
               massKg={Number.isFinite(massKg) && massKg > 0 ? massKg : undefined}
-              g={LIVE_G}
               method="local-fit"
               unit={result.unit}
               csvFilename="live-tracker-data.csv"

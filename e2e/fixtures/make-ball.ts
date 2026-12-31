@@ -14,7 +14,7 @@
  *   diameter of 0.36 m, 1 px = 0.01 m, so vx = 0.8 m/s and ay = −1.2 m/s².
  *
  * Drop geometry: ball diameter 20 px standing for 0.067 m, held at y = 25 px
- *   for 1.5 s, falls 1 m at 9.81 m/s², then stays where it landed.
+ *   for 1.5 s, falls 1 m at 10 m/s², then stays where it landed.
  *
  * Run with: node --experimental-strip-types e2e/fixtures/make-ball.ts
  */
@@ -53,7 +53,7 @@ const DROP_PX_PER_M = (2 * DROP_R) / 0.067;
 
 function dropAt(t: number): [number, number] {
   const tt = Math.max(t - 1.5, 0);
-  return [320, 25 + DROP_PX_PER_M * Math.min(0.5 * 9.81 * tt * tt, 1)];
+  return [320, 25 + DROP_PX_PER_M * Math.min(0.5 * 10 * tt * tt, 1)];
 }
 
 function frame(cx: number | null, cy: number | null, r = R): Buffer {

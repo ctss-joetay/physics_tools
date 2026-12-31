@@ -7,24 +7,24 @@ import {
   type Sample,
 } from "./motion";
 
-/** Constant-acceleration synthetic run: x = 2t, y = 5t − 4.9t². */
+/** Constant-acceleration synthetic run: x = 2t, y = 5t − 5t². */
 const run: Sample[] = Array.from({ length: 31 }, (_, i) => {
   const t = i / 30;
-  return { t, x: 2 * t, y: 5 * t - 4.9 * t * t };
+  return { t, x: 2 * t, y: 5 * t - 5 * t * t };
 });
 
 describe("derive", () => {
   it("recovers the velocities", () => {
     const d = derive(run);
     expect(d.vxPts[15].s).toBeCloseTo(2, 3);
-    // vy = 5 − 9.8t at t = 0.5
-    expect(d.vyPts[15].s).toBeCloseTo(5 - 9.8 * 0.5, 2);
+    // vy = 5 − 10t at t = 0.5
+    expect(d.vyPts[15].s).toBeCloseTo(5 - 10 * 0.5, 2);
   });
 
   it("recovers the acceleration from the velocity", () => {
     const d = derive(run);
     expect(d.axPts[15].s).toBeCloseTo(0, 3);
-    expect(d.ayPts[15].s).toBeCloseTo(-9.8, 1);
+    expect(d.ayPts[15].s).toBeCloseTo(-10, 1);
   });
 
   it("speed is the magnitude of velocity", () => {
@@ -57,8 +57,8 @@ describe("derive with the local fit", () => {
     expect(d.vyPts.length).toBe(run.length);
     run.forEach((p, i) => {
       expect(d.ayPts[i].t).toBe(p.t);
-      expect(d.vyPts[i].s).toBeCloseTo(5 - 9.8 * p.t, 6);
-      expect(d.ayPts[i].s).toBeCloseTo(-9.8, 6);
+      expect(d.vyPts[i].s).toBeCloseTo(5 - 10 * p.t, 6);
+      expect(d.ayPts[i].s).toBeCloseTo(-10, 6);
       expect(d.axPts[i].s).toBeCloseTo(0, 6);
     });
   });
@@ -68,11 +68,11 @@ describe("derive with the local fit", () => {
     const noisy = Array.from({ length: 200 }, (_, i) => {
       const t = i / 60;
       const err = 0.0034 * (((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5);
-      return { t, x: 0, y: -4.905 * t * t + err };
+      return { t, x: 0, y: -5 * t * t + err };
     });
     const rms = (m: "difference" | "local-fit") => {
       const a = derive(noisy, m).ayPts.slice(4, -4);
-      return Math.sqrt(a.reduce((sum, p) => sum + (p.s + 9.81) ** 2, 0) / a.length);
+      return Math.sqrt(a.reduce((sum, p) => sum + (p.s + 10) ** 2, 0) / a.length);
     };
     expect(rms("difference")).toBeGreaterThan(1.5);
     expect(rms("local-fit")).toBeLessThan(0.7);

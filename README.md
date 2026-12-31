@@ -68,7 +68,7 @@ These constraints shaped the design and are worth knowing before adding tools:
   detection fails, or press Detect to retry.
 - **Enter a mass to unlock the energy graphs** — KE, GPE and total energy
   against time, plus the same three columns in the table and exports. `g`
-  defaults to 9.81 and is editable for syllabuses that use 10.
+  is fixed at 10 m s⁻².
 - **Copy table data** puts the whole table on the clipboard tab-separated, so a
   paste into Google Sheets lands in individual cells with headings, no import
   dialog. Export CSV is there for a file.
@@ -143,8 +143,8 @@ These constraints shaped the design and are worth knowing before adding tools:
   the first and last four points of a run share the acceleration of the
   nearest complete fit. Displacement stays as measured. The fit does not reach across a gap of
   more than 0.2 s where the object was lost.
-- The live tracker's potential energy uses a fixed `g` of 10 m s⁻² (`LIVE_G`
-  in `lib/live.ts`). It never affects the measured acceleration.
+- Potential energy uses a fixed `g` of 10 m s⁻² in both trackers (`G` in
+  `lib/motion.ts`). It never affects the measured acceleration.
 - KE uses the full speed (both components); GPE is measured from the origin the
   student chose, so only *changes* in it are meaningful. Total energy is the
   useful teaching line — flat means KE and GPE are trading cleanly.

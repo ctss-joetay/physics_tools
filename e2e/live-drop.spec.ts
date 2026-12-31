@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { fitQuadratic, type Pt } from "../lib/fit";
+import { G } from "../lib/motion";
 import { banner } from "./helpers";
 
 const drop = path.resolve(__dirname, "fixtures/out/drop.y4m");
@@ -55,8 +56,8 @@ test("a dropped ball reads close to g, whatever the smoothing", async ({ page })
   expect(fall.length, "no complete fall was recorded").toBeGreaterThanOrEqual(8);
   const t0 = fall[0].t;
   const fit = fitQuadratic(fall.map((p) => ({ t: p.t - t0, s: p.s })))!;
-  expect(fit.a).toBeLessThan(-0.85 * 9.81);
-  expect(fit.a).toBeGreaterThan(-1.15 * 9.81);
+  expect(fit.a).toBeLessThan(-0.85 * G);
+  expect(fit.a).toBeGreaterThan(-1.15 * G);
   // Within 3 mm of the curve on average: no kinks from a half-seen ball.
   const rms = Math.sqrt(
     fall.reduce((sum, p) => {

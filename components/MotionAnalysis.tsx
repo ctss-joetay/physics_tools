@@ -7,6 +7,7 @@ import { copyText, downloadCsv, toCsv, toTsv } from "@/lib/csv";
 import {
   csvHeaders,
   derive,
+  G,
   unitLabels,
   type GradientMethod,
   type Sample,
@@ -18,7 +19,6 @@ type Props = {
   data: Sample[];
   /** Parsed and validated by the parent; absent disables force and energy. */
   massKg?: number;
-  g?: number;
   /** "m" normally; "a.u." when no real length was given. Drives every label. */
   unit: Unit;
   csvFilename: string;
@@ -37,7 +37,6 @@ const CHART_H = 240;
 export default function MotionAnalysis({
   data,
   massKg,
-  g,
   unit,
   csvFilename,
   auNote,
@@ -81,10 +80,7 @@ export default function MotionAnalysis({
     unit === "m" &&
     massKg !== undefined &&
     Number.isFinite(massKg) &&
-    massKg > 0 &&
-    g !== undefined &&
-    Number.isFinite(g) &&
-    g > 0;
+    massKg > 0;
 
   const force = useMemo(() => {
     if (!dynamicsOn) return [];
@@ -105,14 +101,13 @@ export default function MotionAnalysis({
   const energy = useMemo(() => {
     if (!dynamicsOn) return [];
     const m = massKg as number;
-    const gg = g as number;
     return data.map((s, i) => {
       const v = d.speedPts[i]?.s ?? 0;
       const ke = 0.5 * m * v * v;
-      const gpe = m * gg * s.y;
+      const gpe = m * G * s.y;
       return { t: s.t, ke, gpe, total: ke + gpe };
     });
-  }, [data, d.speedPts, massKg, g, dynamicsOn]);
+  }, [data, d.speedPts, massKg, dynamicsOn]);
 
   const headers = useMemo(() => csvHeaders(unit, dynamicsOn), [unit, dynamicsOn]);
 

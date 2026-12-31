@@ -10,11 +10,10 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_TARGET, trackBlob, type Blob } from "./colour";
 import { fitQuadratic } from "./fit";
 import { finaliseRun, type RawSample } from "./live";
-import { derive } from "./motion";
+import { derive, G } from "./motion";
 
 const W = 320;
 const H = 180;
-const G = 9.81;
 const FPS = 30;
 const PX_PER_M = 150;
 const DIAMETER = 0.067;

@@ -8,6 +8,12 @@
 
 import { derivative, localFit, type Pt } from "./fit";
 
+/**
+ * Gravitational field strength used everywhere in the app, m s⁻² (N/kg). Only
+ * potential energy needs it: accelerations are always measured, never assumed.
+ */
+export const G = 10;
+
 export type Sample = { t: number; x: number; y: number };
 export type Unit = "m" | "a.u.";
 
