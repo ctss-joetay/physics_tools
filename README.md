@@ -84,7 +84,7 @@ These constraints shaped the design and are worth knowing before adding tools:
   itself after 60 s.
 - **Set up before you start.** Once the camera is on, every setting and the
   Start button sit in a rail over the left of the camera view (under it on
-  phones); "Hide" folds it away if it covers the ball. Mass and g are tucked
+  phones); "Hide" folds it away if it covers the ball. Mass is tucked
   under "Force & energy (optional)" and can also be entered after Stop.
 - **Tap the ball in the camera view** to re-sample its colour if the ring
   will not lock on, or to track a differently coloured object. The swatch
@@ -132,8 +132,19 @@ These constraints shaped the design and are worth knowing before adding tools:
   iPad or resizing the window cannot corrupt collected data.
 - Scale comes from a two-tap calibration line of known length; screen `y` is
   flipped so that upward is positive.
-- Velocity uses a central difference (second-order accurate, no lag), with
-  one-sided differences at the ends.
+- **Video tracker:** velocity is the central difference of the positions, and
+  acceleration the central difference of the velocity, with one-sided
+  differences at the ends.
+- **Live tracker:** velocity and acceleration at each point come from a
+  parabola fitted to nine points, four either side (a Savitzky–Golay filter).
+  Differencing twice turns a 1 mm detection error into about 2 m s⁻² at
+  60 fps; the fit shares it out. Constant acceleration comes through exactly,
+  but a release or a bounce is spread over the four points either side, and
+  the first and last four points of a run share the acceleration of the
+  nearest complete fit. Displacement stays as measured. The fit does not reach across a gap of
+  more than 0.2 s where the object was lost.
+- The live tracker's potential energy uses a fixed `g` of 10 m s⁻² (`LIVE_G`
+  in `lib/live.ts`). It never affects the measured acceleration.
 - KE uses the full speed (both components); GPE is measured from the origin the
   student chose, so only *changes* in it are meaningful. Total energy is the
   useful teaching line — flat means KE and GPE are trading cleanly.
@@ -143,8 +154,8 @@ These constraints shaped the design and are worth knowing before adding tools:
   there stamps every point with the next frame's time.
 - Acceleration is reported twice — from a least-squares parabola fitted to `s–t`,
   and from the gradient of a straight line fitted to `v–t`. Agreement between the
-  two is a good sanity check for students. The acceleration graph is the
-  central difference of the velocity, and net force is mass times that.
+  two is a good sanity check for students. Net force is mass times
+  the acceleration on the graph.
 - The live tracker scans each camera frame at 320 px wide, takes the centroid
   of pixels matching the target hue, records it unsmoothed, and fixes one
   scale for the whole run from the median blob diameter so a single flickery
@@ -170,7 +181,7 @@ components/
   StepBanner.tsx      the "what to do next" banner
   Chart.tsx           dependency-free SVG chart with hover readout, zoom and scroll
 lib/
-  fit.ts              least-squares fits, central-difference derivative
+  fit.ts              least-squares fits, central-difference and local-fit derivatives
   motion.ts           samples → velocity, speed, acceleration; unit labels
   colour.ts           colour-blob detection and frame-to-frame tracking on ImageData
   filter.ts           One Euro filter

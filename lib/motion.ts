@@ -6,7 +6,7 @@
  * passes unit "a.u." and everything downstream labels itself accordingly.
  */
 
-import { derivative, type Pt } from "./fit";
+import { derivative, localFit, type Pt } from "./fit";
 
 export type Sample = { t: number; x: number; y: number };
 export type Unit = "m" | "a.u.";
@@ -22,11 +22,33 @@ export type Derived = {
   ayPts: Pt[];
 };
 
-export function derive(data: Sample[]): Derived {
+/**
+ * How velocity and acceleration are taken from the positions.
+ * "difference": central differences, twice. For a few carefully tapped points.
+ * "local-fit": a parabola through the nine nearest points. For a camera run,
+ * with many points that each carry some detection error.
+ */
+export type GradientMethod = "difference" | "local-fit";
+
+export function derive(
+  data: Sample[],
+  method: GradientMethod = "difference",
+): Derived {
   const xPts = data.map((d) => ({ t: d.t, s: d.x }));
   const yPts = data.map((d) => ({ t: d.t, s: d.y }));
-  const vxPts = derivative(xPts);
-  const vyPts = derivative(yPts);
+  let vxPts: Pt[];
+  let vyPts: Pt[];
+  let axPts: Pt[];
+  let ayPts: Pt[];
+  if (method === "local-fit") {
+    ({ v: vxPts, a: axPts } = localFit(xPts));
+    ({ v: vyPts, a: ayPts } = localFit(yPts));
+  } else {
+    vxPts = derivative(xPts);
+    vyPts = derivative(yPts);
+    axPts = derivative(vxPts);
+    ayPts = derivative(vyPts);
+  }
   const n = Math.min(vxPts.length, vyPts.length);
   const speedPts: Pt[] = [];
   for (let i = 0; i < n; i++) {
@@ -38,8 +60,8 @@ export function derive(data: Sample[]): Derived {
     vxPts,
     vyPts,
     speedPts,
-    axPts: derivative(vxPts),
-    ayPts: derivative(vyPts),
+    axPts,
+    ayPts,
   };
 }
 

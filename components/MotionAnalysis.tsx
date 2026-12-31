@@ -4,7 +4,14 @@ import { memo, useMemo, useState } from "react";
 import Chart, { type Hover } from "./Chart";
 import { fitLinear, fitQuadratic, sig } from "@/lib/fit";
 import { copyText, downloadCsv, toCsv, toTsv } from "@/lib/csv";
-import { csvHeaders, derive, unitLabels, type Sample, type Unit } from "@/lib/motion";
+import {
+  csvHeaders,
+  derive,
+  unitLabels,
+  type GradientMethod,
+  type Sample,
+  type Unit,
+} from "@/lib/motion";
 import { isZoomed, type Range } from "@/lib/view";
 
 type Props = {
@@ -17,6 +24,8 @@ type Props = {
   csvFilename: string;
   /** One-line explanation shown when unit is "a.u.". */
   auNote?: string;
+  /** How velocity and acceleration are taken from the positions. */
+  method?: GradientMethod;
 };
 
 const CHART_H = 240;
@@ -32,6 +41,7 @@ export default function MotionAnalysis({
   unit,
   csvFilename,
   auNote,
+  method = "difference",
 }: Props) {
   const [copied, setCopied] = useState(false);
   // One time view shared by every stacked chart, so zooming or scrolling
@@ -40,7 +50,7 @@ export default function MotionAnalysis({
   // Likewise one hovered/pinned instant, highlighted on every chart at once.
   const [hover, setHover] = useState<Hover | null>(null);
 
-  const d = useMemo(() => derive(data), [data]);
+  const d = useMemo(() => derive(data, method), [data, method]);
   const labels = unitLabels(unit);
 
   const tDomain = useMemo<Range>(
@@ -52,15 +62,19 @@ export default function MotionAnalysis({
   // all of it measures nothing; zooming in on the fall fits just the fall.
   const fitRange = xView ?? tDomain;
   const fits = useMemo(() => {
-    const inRange = (pts: { t: number; s: number }[]) =>
-      pts.filter((p) => p.t >= fitRange[0] && p.t <= fitRange[1]);
+    // Velocities are taken again from the points in range alone, so what the
+    // object did just outside it (being held, bouncing) cannot leak in.
+    const r = derive(
+      data.filter((p) => p.t >= fitRange[0] && p.t <= fitRange[1]),
+      method,
+    );
     return {
-      x: fitQuadratic(inRange(d.xPts)),
-      y: fitQuadratic(inRange(d.yPts)),
-      vx: fitLinear(inRange(d.vxPts)),
-      vy: fitLinear(inRange(d.vyPts)),
+      x: fitQuadratic(r.xPts),
+      y: fitQuadratic(r.yPts),
+      vx: fitLinear(r.vxPts),
+      vy: fitLinear(r.vyPts),
     };
-  }, [d, fitRange[0], fitRange[1]]);
+  }, [data, method, fitRange[0], fitRange[1]]);
 
   // Joules and newtons need metres and a mass; otherwise these stay hidden.
   const dynamicsOn =

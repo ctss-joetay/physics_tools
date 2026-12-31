@@ -13,8 +13,10 @@ import {
   type Target,
 } from "@/lib/colour";
 import { OneEuro } from "@/lib/filter";
+import { LOCAL_FIT_POINTS } from "@/lib/fit";
 import {
   finaliseRun,
+  LIVE_G,
   LIVE_SCALE_FRAMES,
   MAX_RUN_SECONDS,
   runningMedian,
@@ -85,7 +87,6 @@ export default function LiveTracker() {
   );
   const [diameter, setDiameter] = useState(DEFAULT_DIAMETER);
   const [mass, setMass] = useState("");
-  const [gravity, setGravity] = useState("9.81");
 
   const [blob, setBlob] = useState<Blob | null>(null);
   const [lost, setLost] = useState(false);
@@ -464,28 +465,28 @@ export default function LiveTracker() {
 
   // ------------------------------------------------------------ derived
 
-  const live = useMemo(() => derive(liveData), [liveData]);
+  const live = useMemo(() => derive(liveData, "local-fit"), [liveData]);
   const massKg = parseFloat(mass);
-  const g = parseFloat(gravity);
   const diameterBlank = !(parseFloat(diameter) > 0);
-  // Joules and newtons need metres, a mass and g, as in the final analysis.
+  // Joules and newtons need metres and a mass, as in the final analysis.
   const liveDynamics =
-    !diameterBlank && Number.isFinite(massKg) && massKg > 0 && Number.isFinite(g) && g > 0;
+    !diameterBlank && Number.isFinite(massKg) && massKg > 0;
   const liveSeries = useMemo(() => {
-    // The newest derivative is a one-sided difference and swings with every
-    // frame, so the live curves hold back a tick per derivative: velocity and
-    // speed trail displacement by one sample, acceleration and force by two.
+    // The newest points have no neighbours on one side yet, so their fitted
+    // velocity and acceleration still swing with every frame. The live curves
+    // hold those points back until the fit around them is complete.
+    const hold = Math.floor(LOCAL_FIT_POINTS / 2);
     const lag = (arr: { t: number; s: number }[], k: number) => arr.slice(0, Math.max(0, arr.length - k));
     const pts = (arr: { t: number; s: number }[]) => arr.map((p) => ({ x: p.t, y: p.s }));
-    const vx = lag(live.vxPts, 1);
-    const vy = lag(live.vyPts, 1);
-    const speed = lag(live.speedPts, 1);
-    const ax = lag(live.axPts, 2);
-    const ay = lag(live.ayPts, 2);
+    const vx = lag(live.vxPts, hold);
+    const vy = lag(live.vyPts, hold);
+    const speed = lag(live.speedPts, hold);
+    const ax = lag(live.axPts, hold);
+    const ay = lag(live.ayPts, hold);
     const energy = liveDynamics
       ? speed.map((p, i) => {
           const ke = 0.5 * massKg * p.s * p.s;
-          const gpe = massKg * g * live.yPts[i].s;
+          const gpe = massKg * LIVE_G * live.yPts[i].s;
           return { t: p.t, ke, gpe, total: ke + gpe };
         })
       : [];
@@ -515,7 +516,7 @@ export default function LiveTracker() {
         { name: "Total", color: "var(--series-3)", points: energy.map((e) => ({ x: e.t, y: e.total })) },
       ],
     };
-  }, [live, liveDynamics, massKg, g]);
+  }, [live, liveDynamics, massKg]);
   const liveDomain = useMemo<Range | undefined>(
     () =>
       liveData.length ? [liveData[0].t, liveData[liveData.length - 1].t] : undefined,
@@ -612,25 +613,7 @@ export default function LiveTracker() {
       <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
         {diameterBlank
           ? "Force and energy need a real diameter as well as a mass"
-          : "Enter a mass to unlock the force and energy graphs"}
-      </span>
-    </label>
-  );
-
-  const gravityField = (
-    <label className="block text-[15px]">
-      <span className="text-[var(--text-secondary)]">g / m s⁻²</span>
-      <input
-        type="number"
-        inputMode="decimal"
-        step="0.01"
-        min="0"
-        value={gravity}
-        onChange={(e) => setGravity(e.target.value)}
-        className="tabular mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
-      />
-      <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
-        Used for GPE — set 10 if that is your syllabus convention
+          : `Enter a mass to unlock the force and energy graphs (g = ${LIVE_G} m s⁻²)`}
       </span>
     </label>
   );
@@ -881,7 +864,6 @@ export default function LiveTracker() {
                   </summary>
                   <div className="mt-3 space-y-4">
                     {massField}
-                    {gravityField}
                   </div>
                 </details>
               </div>
@@ -953,7 +935,6 @@ export default function LiveTracker() {
           <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 sm:grid-cols-3">
             {diameterField}
             {massField}
-            {gravityField}
           </div>
         )}
         {phase === "recording" && (
@@ -1040,7 +1021,8 @@ export default function LiveTracker() {
             <MotionAnalysis
               data={result.data}
               massKg={Number.isFinite(massKg) && massKg > 0 ? massKg : undefined}
-              g={Number.isFinite(g) && g > 0 ? g : undefined}
+              g={LIVE_G}
+              method="local-fit"
               unit={result.unit}
               csvFilename="live-tracker-data.csv"
               auNote="No real length was given, so distances are in arbitrary units (1 a.u. = one object diameter)."

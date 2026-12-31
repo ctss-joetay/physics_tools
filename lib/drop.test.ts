@@ -65,7 +65,7 @@ function recordDrop(phase: number) {
   }
   const { data } = finaliseRun(raw, String(DIAMETER), W, H)!;
   const t0 = raw[0].t;
-  const d = derive(data);
+  const d = derive(data, "local-fit");
   return {
     maxError: Math.max(...errors),
     fitted: fitQuadratic(d.yPts.filter((p) => p.t + t0 >= 0))!.a,

@@ -17,6 +17,8 @@ export type RawSample = {
 
 export const SMOOTHING = { min: 0.5, max: 5, default: 1.5 };
 export const SENSITIVITY = { min: 8, max: 35, default: 20 };
+/** Gravitational field strength for the live tracker's energy graphs, N/kg. */
+export const LIVE_G = 10;
 export const MAX_RUN_SECONDS = 60;
 /** Frames the live scale readout averages over. */
 export const LIVE_SCALE_FRAMES = 15;

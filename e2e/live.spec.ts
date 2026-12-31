@@ -178,6 +178,17 @@ test("with a mass, force and energy store graphs join the stack", async ({ page 
   await expect(page.getByText("Kinetic store", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Gravitational potential store", { exact: true }).first()).toBeVisible();
   await expect(page.locator('[data-testid="data-table"] thead')).toContainText("Fx / N");
+  // g is fixed at 10 for the potential store: there is no box for it, and
+  // GPE = m·10·y in the table.
+  await expect(page.locator('input[type="number"]')).toHaveCount(2); // diameter and mass
+  const rows = await page
+    .locator('[data-testid="data-table"] tbody tr')
+    .evaluateAll((trs) =>
+      trs.map((tr) => [...tr.querySelectorAll("td")].map((td) => Number(td.textContent))),
+    );
+  const furthest = rows.reduce((a, b) => (Math.abs(b[2]) > Math.abs(a[2]) ? b : a));
+  expect(Math.abs(furthest[2])).toBeGreaterThan(0.1);
+  expect(furthest[11] / (0.058 * furthest[2])).toBeCloseTo(10, 1);
 });
 
 test("recording stops by itself at the time limit", async ({ page }) => {

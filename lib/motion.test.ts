@@ -51,6 +51,34 @@ describe("derive", () => {
   });
 });
 
+describe("derive with the local fit", () => {
+  it("recovers constant acceleration at every point, ends included", () => {
+    const d = derive(run, "local-fit");
+    expect(d.vyPts.length).toBe(run.length);
+    run.forEach((p, i) => {
+      expect(d.ayPts[i].t).toBe(p.t);
+      expect(d.vyPts[i].s).toBeCloseTo(5 - 9.8 * p.t, 6);
+      expect(d.ayPts[i].s).toBeCloseTo(-9.8, 6);
+      expect(d.axPts[i].s).toBeCloseTo(0, 6);
+    });
+  });
+
+  it("scatters far less than differencing twice when positions are 1 mm out", () => {
+    // 60 fps, with a repeatable error of up to 1.7 mm (about 1 mm rms).
+    const noisy = Array.from({ length: 200 }, (_, i) => {
+      const t = i / 60;
+      const err = 0.0034 * (((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5);
+      return { t, x: 0, y: -4.905 * t * t + err };
+    });
+    const rms = (m: "difference" | "local-fit") => {
+      const a = derive(noisy, m).ayPts.slice(4, -4);
+      return Math.sqrt(a.reduce((sum, p) => sum + (p.s + 9.81) ** 2, 0) / a.length);
+    };
+    expect(rms("difference")).toBeGreaterThan(1.5);
+    expect(rms("local-fit")).toBeLessThan(0.7);
+  });
+});
+
 describe("unitLabels", () => {
   it("formats metres and arbitrary units", () => {
     expect(unitLabels("m")).toEqual({ s: "m", v: "m s⁻¹", a: "m s⁻²" });
