@@ -18,6 +18,13 @@ const TOOLS: Tool[] = [
     status: "ready",
   },
   {
+    href: "/definitions",
+    name: "Definition revision",
+    blurb:
+      "Flashcards for the K323, K326 and K223 syllabuses. Pick your chapters, tap a card to see the definition, and swipe.",
+    status: "ready",
+  },
+  {
     href: "/live",
     name: "Live motion tracker",
     blurb:

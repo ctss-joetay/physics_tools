@@ -12,6 +12,7 @@ Vercel.
 | Tool | Status | What it does |
 |---|---|---|
 | Kinematics video tracker | Ready | Frame-by-frame tap tracking of a filmed motion → stacked s–t, v–t, speed and acceleration graphs, CSV export |
+| Definition revision | Ready | Flashcards of syllabus definitions (K323, K326, K223) by chapter. Terms are in `lib/definitions.ts` |
 | Live motion tracker | Ready | Camera follows a yellow/orange ball by itself, graphs draw live; same analysis on Stop. Carts, pendulums, rolling balls |
 | Sound timing gates | Planned, hidden | Microphone as a pair of timing gates — free-fall `g`, speed of sound |
 | Waves & frequency | Planned, hidden | Live FFT from the microphone |
