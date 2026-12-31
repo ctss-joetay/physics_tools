@@ -121,7 +121,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Newton's first law",
             definition:
-              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion unless acted upon by a resultant external force.",
+              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion with constant velocity unless acted upon by a resultant external force.",
           },
           {
             term: "Newton's second law",
@@ -652,7 +652,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Newton's first law",
             definition:
-              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion unless acted upon by a resultant external force.",
+              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion with constant velocity unless acted upon by a resultant external force.",
           },
           {
             term: "Newton's second law",
@@ -1093,7 +1093,7 @@ export const SYLLABUSES: Syllabus[] = [
           {
             term: "Newton's first law",
             definition:
-              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion unless acted upon by a resultant external force.",
+              "stationary objects remain stationary unless acted upon by a resultant external force. Objects in motion stay in motion with constant velocity unless acted upon by a resultant external force.",
           },
           {
             term: "Newton's second law",
