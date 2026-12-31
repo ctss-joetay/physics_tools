@@ -59,14 +59,7 @@ const TOOLS: Tool[] = [
 export default function Home() {
   return (
     <div className="space-y-8">
-      <section className="space-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Physics Tools</h1>
-        <p className="max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">
-          Practical instruments that run in the browser on a tablet. No app
-          install, no logins, no data leaving the device — every measurement is
-          taken and analysed on the iPad itself.
-        </p>
-      </section>
+      <h1 className="text-2xl font-semibold tracking-tight">Physics Tools</h1>
 
       <section className="grid gap-3 sm:grid-cols-2">
         {TOOLS.filter((tool) => !tool.hidden).map((tool) => {
