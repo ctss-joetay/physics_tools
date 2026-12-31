@@ -38,6 +38,7 @@ const TOOLS: Tool[] = [
     blurb:
       "Accelerometer or microphone period measurement, averaged over many swings.",
     status: "planned",
+    hidden: true,
   },
   {
     href: "/kinematics",
